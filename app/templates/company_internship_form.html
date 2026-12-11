@@ -1,0 +1,223 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>InternBridge | {{ page_title }}</title>
+    <link rel="stylesheet" href="/static/css/dashboard.css">
+    <link rel="stylesheet" href="/static/css/company.css">
+</head>
+<body>
+<div class="dashboard-layout">
+    <aside class="sidebar">
+        <div class="brand">
+            <div class="brand-icon">IB</div>
+            <span>InternBridge</span>
+        </div>
+
+        <div class="sidebar-label">COMPANY WORKSPACE</div>
+
+        <nav class="sidebar-nav">
+            <a href="/dashboard" class="nav-link">
+                <span class="nav-icon">▦</span> Dashboard
+            </a>
+            <a href="/company/internships" class="nav-link">
+                <span class="nav-icon">▤</span> My Internships
+            </a>
+            <a href="/company/internships/new" class="nav-link active">
+                <span class="nav-icon">＋</span> Post Internship
+            </a>
+            <a href="/company/applications" class="nav-link">
+                <span class="nav-icon">♙</span> Applications
+            </a>
+        </nav>
+
+        <div class="sidebar-bottom">
+            <div class="admin-profile">
+                <div class="avatar">{{ user.full_name[0]|upper }}</div>
+                <div>
+                    <strong>{{ user.full_name }}</strong>
+                    <span>Company Account</span>
+                </div>
+            </div>
+
+            <form action="/logout" method="POST">
+                <button type="submit" class="logout-button">↪ Sign out</button>
+            </form>
+        </div>
+    </aside>
+
+    <main class="main-content company-main">
+        <header class="topbar">
+            <div>
+                <p class="breadcrumb">Company Workspace / Internships / {{ page_title }}</p>
+                <h1>{{ page_title }}</h1>
+            </div>
+            <div class="topbar-user">
+                <span class="status-dot"></span>
+                <span>Account active</span>
+            </div>
+        </header>
+
+        <section class="company-welcome">
+            <div>
+                <p class="eyebrow">INTERNSHIP MANAGEMENT</p>
+                <h2>{{ page_title }}</h2>
+                <p>Provide the details of the opportunity you want to offer students.</p>
+            </div>
+        </section>
+
+        <section class="form-section">
+            <form method="POST" action="{{ form_action }}" class="internship-form">
+
+                <div class="form-heading">
+                    <h2>Internship information</h2>
+                    <p>Fields marked with * are required.</p>
+                </div>
+
+                <div class="form-grid">
+                    <div class="form-group full-width">
+                        <label for="title">Internship title *</label>
+                        <input
+                            type="text"
+                            id="title"
+                            name="title"
+                            maxlength="200"
+                            value="{{ internship.title if internship else '' }}"
+                            placeholder="e.g. Python Developer Intern"
+                            required
+                        >
+                    </div>
+
+                    <div class="form-group full-width">
+                        <label for="description">Description *</label>
+                        <textarea
+                            id="description"
+                            name="description"
+                            rows="5"
+                            placeholder="Describe the internship role and responsibilities."
+                            required
+                        >{{ internship.description if internship else '' }}</textarea>
+                    </div>
+
+                    <div class="form-group full-width">
+                        <label for="requirements">Requirements</label>
+                        <textarea
+                            id="requirements"
+                            name="requirements"
+                            rows="4"
+                            placeholder="Mention education, qualifications and other requirements."
+                        >{{ internship.requirements if internship else '' }}</textarea>
+                    </div>
+
+                    <div class="form-group full-width">
+                        <label for="required_skills">Required skills</label>
+                        <input
+                            type="text"
+                            id="required_skills"
+                            name="required_skills"
+                            value="{{ internship.required_skills|join(', ') if internship and internship.required_skills else '' }}"
+                            placeholder="Python, SQL, HTML, JavaScript"
+                        >
+                        <small>Enter skills separated by commas.</small>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="location">Location</label>
+                        <input
+                            type="text"
+                            id="location"
+                            name="location"
+                            value="{{ internship.location if internship else '' }}"
+                            placeholder="e.g. Hyderabad"
+                        >
+                    </div>
+
+                    <div class="form-group">
+                        <label for="internship_type">Internship type</label>
+                        <select id="internship_type" name="internship_type">
+                            <option value="">Select type</option>
+                            {% for option in ['Remote', 'On-site', 'Hybrid'] %}
+                            <option value="{{ option }}"
+                                {% if internship and internship.internship_type == option %}selected{% endif %}>
+                                {{ option }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="duration_months">Duration (months) *</label>
+                        <input
+                            type="number"
+                            id="duration_months"
+                            name="duration_months"
+                            min="1"
+                            value="{{ internship.duration_months if internship else 1 }}"
+                            required
+                        >
+                    </div>
+
+                    <div class="form-group">
+                        <label for="stipend">Monthly stipend (₹)</label>
+                        <input
+                            type="number"
+                            id="stipend"
+                            name="stipend"
+                            min="0"
+                            step="0.01"
+                            value="{{ internship.stipend if internship else 0 }}"
+                        >
+                    </div>
+
+                    <div class="form-group">
+                        <label for="openings">Number of openings *</label>
+                        <input
+                            type="number"
+                            id="openings"
+                            name="openings"
+                            min="1"
+                            value="{{ internship.openings if internship else 1 }}"
+                            required
+                        >
+                    </div>
+
+                    <div class="form-group">
+                        <label for="application_deadline">Application deadline</label>
+                        <input
+                            type="date"
+                            id="application_deadline"
+                            name="application_deadline"
+                            value="{{ internship.application_deadline.isoformat() if internship and internship.application_deadline else '' }}"
+                        >
+                    </div>
+
+                    <div class="form-group">
+                        <label for="start_date">Internship start date</label>
+                        <input
+                            type="date"
+                            id="start_date"
+                            name="start_date"
+                            value="{{ internship.start_date.isoformat() if internship and internship.start_date else '' }}"
+                        >
+                    </div>
+                </div>
+
+                <div class="form-actions">
+                    <a href="/company/internships" class="cancel-button">Cancel</a>
+                    <button type="submit" class="primary-button">
+                        {{ 'Update Internship' if internship else 'Publish Internship' }}
+                    </button>
+                </div>
+            </form>
+        </section>
+
+        <footer class="dashboard-footer">
+            <span>© 2026 InternBridge</span>
+            <span>AI-Powered Smart Internship Management Platform</span>
+        </footer>
+    </main>
+</div>
+</body>
+</html>

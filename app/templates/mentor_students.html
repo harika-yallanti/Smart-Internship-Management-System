@@ -1,0 +1,176 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>InternBridge | Assigned Students</title>
+    <link rel="stylesheet" href="/static/css/dashboard.css">
+    <link rel="stylesheet" href="/static/css/mentor.css">
+</head>
+<body>
+<div class="dashboard-layout">
+    
+<aside class="sidebar">
+    <div class="brand">
+        <div class="brand-icon">IB</div>
+        <span>InternBridge</span>
+    </div>
+
+    <div class="sidebar-label">MENTOR WORKSPACE</div>
+
+    <nav class="sidebar-nav">
+        <a href="/mentor/dashboard" class="nav-link">
+            <span class="nav-icon">▦</span> Dashboard
+        </a>
+        <a href="/mentor/students" class="nav-link active">
+            <span class="nav-icon">♙</span> Assigned Students
+        </a>
+    </nav>
+
+    <div class="sidebar-bottom">
+        <div class="admin-profile">
+            <div class="avatar">{{ user.full_name[0]|upper }}</div>
+            <div>
+                <strong>{{ user.full_name }}</strong>
+                <span>Mentor Account</span>
+            </div>
+        </div>
+
+        <form action="/logout" method="POST">
+            <button type="submit" class="logout-button">
+                <span>↪</span> Sign out
+            </button>
+        </form>
+    </div>
+</aside>
+
+    <main class="main-content">
+        <header class="topbar">
+            <div>
+                <span class="topbar-label">MENTOR WORKSPACE</span>
+                <h1>Assigned Students</h1>
+            </div>
+            <div class="topbar-user">{{ user.full_name }}</div>
+        </header>
+
+        <section class="welcome-section">
+            <div>
+                <p class="welcome-label">STUDENT MANAGEMENT</p>
+                <h2>Your Assigned Students</h2>
+                <p>Review student applications, resumes, and internship information.</p>
+            </div>
+        </section>
+
+        <section class="summary-grid">
+            <div class="summary-card">
+                <span class="summary-title">Assigned Applications</span>
+                <h2>{{ applications|length }}</h2>
+                <p>Applications under your mentorship</p>
+            </div>
+            <div class="summary-card">
+                <span class="summary-title">Selected Students</span>
+                <h2>{{ applications|selectattr('status', 'equalto', 'selected')|list|length }}</h2>
+                <p>Students selected by the company</p>
+            </div>
+            <div class="summary-card">
+                <span class="summary-title">Resumes Available</span>
+                <h2>{{ applications|selectattr('resume')|list|length }}</h2>
+                <p>Applications with an attached resume</p>
+            </div>
+        </section>
+
+        <section class="content-section">
+            <div class="section-heading">
+                <div>
+                    <h2>Student Applications</h2>
+                    <p>Review the details of every student assigned to you.</p>
+                </div>
+            </div>
+
+            {% if applications %}
+            <div class="mentor-student-list">
+                {% for application in applications %}
+                <article class="mentor-student-card">
+                    <div class="student-card-header">
+                        <div>
+                            <h3>{{ application.student.user.full_name }}</h3>
+                            <p>{{ application.student.user.email }}</p>
+                        </div>
+                        <span class="status-pill status-{{ application.status }}">
+                            {{ application.status.replace('_', ' ')|title }}
+                        </span>
+                    </div>
+
+                    <div class="student-card-details">
+                        <div>
+                            <span>Internship</span>
+                            <strong>{{ application.internship.title }}</strong>
+                        </div>
+                        <div>
+                            <span>Company</span>
+                            <strong>{{ application.internship.company.company_name }}</strong>
+                        </div>
+                        <div>
+                            <span>Applied On</span>
+                            <strong>
+                                {{ application.applied_at.strftime('%d %b %Y') if application.applied_at else 'Not available' }}
+                            </strong>
+                        </div>
+                        <div>
+                            <span>Skill Match</span>
+                            <strong>
+                                {{ application.skill_match_score }}%
+                                {% if application.skill_match_score is none %}
+                                    Not available
+                                {% endif %}
+                            </strong>
+                        </div>
+                    </div>
+
+                    <div class="student-resume-section">
+                        <div>
+                            <span>Submitted Resume</span>
+                            {% if application.resume %}
+                                <strong>{{ application.resume.file_name }}</strong>
+                                <small>
+                                    ATS Score:
+                                    {{ application.resume.ats_score if application.resume.ats_score is not none else 'Not analyzed' }}
+                                    {% if application.resume.ats_score is not none %}%{% endif %}
+                                </small>
+                            {% else %}
+                                <strong class="muted-text">No resume attached</strong>
+                            {% endif %}
+                        </div>
+                        <div>
+                            <span>Cover Letter</span>
+                            {% if application.cover_letter %}
+                                <p>{{ application.cover_letter }}</p>
+                            {% else %}
+                                <p class="muted-text">No cover letter provided.</p>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <div class="student-card-footer">
+                        <span>Application ID: #{{ application.id }}</span>
+                        <span>Internship ID: #{{ application.internship_id }}</span>
+                    </div>
+                </article>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="empty-state">
+                <h3>No students assigned yet</h3>
+                <p>When a company assigns students to you, their information will appear here.</p>
+            </div>
+            {% endif %}
+        </section>
+
+        <footer class="dashboard-footer">
+            InternBridge - Smart Internship Management System
+        </footer>
+    </main>
+</div>
+</body>
+</html>

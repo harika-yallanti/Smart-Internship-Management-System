@@ -1,0 +1,287 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>InternBridge | Resume Analysis</title>
+    <link rel="stylesheet" href="/static/css/dashboard.css">
+    <link rel="stylesheet" href="/static/css/student.css">
+</head>
+<body>
+<div class="dashboard-layout">
+
+    <aside class="sidebar">
+        <div class="brand">
+            <div class="brand-icon">IB</div>
+            <span>InternBridge</span>
+        </div>
+
+        <div class="sidebar-label">STUDENT WORKSPACE</div>
+
+        <nav class="sidebar-nav">
+            <a href="/dashboard" class="nav-link">▦ Dashboard</a>
+            <a href="/student/internships" class="nav-link">▤ Browse Internships</a>
+            <a href="/student/applications" class="nav-link">▣ My Applications</a>
+            <a href="/student/resumes" class="nav-link active">📄 My Resumes</a>
+        </nav>
+
+        <div class="sidebar-bottom">
+            <div class="admin-profile">
+                <div class="avatar">
+                    {{ user.full_name[0]|upper }}
+                </div>
+                <div>
+                    <strong>{{ user.full_name }}</strong>
+                    <span>Student</span>
+                </div>
+            </div>
+
+            <form action="/logout" method="POST">
+                <button type="submit" class="logout-button">
+                    ↪ Sign out
+                </button>
+            </form>
+        </div>
+    </aside>
+
+    <main class="main-content">
+
+        <header class="topbar">
+            <div>
+                <h2>AI Resume Analysis</h2>
+                <p>Review your resume and discover opportunities to improve it.</p>
+            </div>
+        </header>
+
+        <section class="page-content">
+
+            <div class="analysis-back-link">
+                <a href="/student/resumes">Back to My Resumes</a>
+            </div>
+
+            <section class="analysis-resume-header">
+                <div>
+                    <h2>{{ resume.file_name }}</h2>
+                    <p>
+                        {{ resume.file_type|upper }} resume
+                        {% if resume.is_primary %}
+                        <span class="primary-resume">Primary Resume</span>
+                        {% endif %}
+                    </p>
+                </div>
+            </section>
+
+            <section class="analysis-score-card">
+                <div class="analysis-score">
+                    <span class="analysis-score-value">
+                        {{ "%.0f"|format(analysis.ats_score) }}
+                    </span>
+                    <span class="analysis-score-total">/ 100</span>
+                </div>
+
+                <div class="analysis-score-details">
+                    <h3>AI Resume Score</h3>
+                    <p>
+                        An estimated assessment of your resume's clarity,
+                        structure, skills, experience, and relevant keywords.
+                    </p>
+
+                    <div class="analysis-progress">
+                        <div class="analysis-progress-fill"
+                             style="width: {{ analysis.ats_score }}%;">
+                        </div>
+                    </div>
+
+                    <small>
+                        This is an AI-generated estimate, not an actual
+                        employer ATS result or a guarantee of selection.
+                    </small>
+                </div>
+            </section>
+
+            <section class="analysis-section analysis-category-section">
+                <h3>Score Breakdown</h3>
+                <p class="analysis-category-description">
+                    Your overall score is calculated from six evaluation categories.
+                </p>
+
+                {% if analysis.category_scores %}
+                <div class="analysis-category-list">
+
+                    <div class="analysis-category-item">
+                        <div class="analysis-category-heading">
+                            <span>Technical Skills and Relevance</span>
+                            <strong>{{ "%.0f"|format(analysis.category_scores.get('technical_skills', 0)) }}/25</strong>
+                        </div>
+                        <div class="analysis-category-track">
+                            <div class="analysis-category-fill"
+                                 style="width: {{ (analysis.category_scores.get('technical_skills', 0) / 25 * 100) }}%;"></div>
+                        </div>
+                    </div>
+
+                    <div class="analysis-category-item">
+                        <div class="analysis-category-heading">
+                            <span>Projects and Experience</span>
+                            <strong>{{ "%.0f"|format(analysis.category_scores.get('projects_experience', 0)) }}/20</strong>
+                        </div>
+                        <div class="analysis-category-track">
+                            <div class="analysis-category-fill"
+                                 style="width: {{ (analysis.category_scores.get('projects_experience', 0) / 20 * 100) }}%;"></div>
+                        </div>
+                    </div>
+
+                    <div class="analysis-category-item">
+                        <div class="analysis-category-heading">
+                            <span>Education and Certifications</span>
+                            <strong>{{ "%.0f"|format(analysis.category_scores.get('education_certifications', 0)) }}/15</strong>
+                        </div>
+                        <div class="analysis-category-track">
+                            <div class="analysis-category-fill"
+                                 style="width: {{ (analysis.category_scores.get('education_certifications', 0) / 15 * 100) }}%;"></div>
+                        </div>
+                    </div>
+
+                    <div class="analysis-category-item">
+                        <div class="analysis-category-heading">
+                            <span>Structure and Formatting</span>
+                            <strong>{{ "%.0f"|format(analysis.category_scores.get('structure_formatting', 0)) }}/15</strong>
+                        </div>
+                        <div class="analysis-category-track">
+                            <div class="analysis-category-fill"
+                                 style="width: {{ (analysis.category_scores.get('structure_formatting', 0) / 15 * 100) }}%;"></div>
+                        </div>
+                    </div>
+
+                    <div class="analysis-category-item">
+                        <div class="analysis-category-heading">
+                            <span>Achievements and Measurable Impact</span>
+                            <strong>{{ "%.0f"|format(analysis.category_scores.get('achievements_impact', 0)) }}/15</strong>
+                        </div>
+                        <div class="analysis-category-track">
+                            <div class="analysis-category-fill"
+                                 style="width: {{ (analysis.category_scores.get('achievements_impact', 0) / 15 * 100) }}%;"></div>
+                        </div>
+                    </div>
+
+                    <div class="analysis-category-item">
+                        <div class="analysis-category-heading">
+                            <span>Keywords and Professional Summary</span>
+                            <strong>{{ "%.0f"|format(analysis.category_scores.get('keywords_summary', 0)) }}/10</strong>
+                        </div>
+                        <div class="analysis-category-track">
+                            <div class="analysis-category-fill"
+                                 style="width: {{ (analysis.category_scores.get('keywords_summary', 0) / 10 * 100) }}%;"></div>
+                        </div>
+                    </div>
+
+                </div>
+                {% else %}
+                <p>Category-wise scores are not available for this previous analysis. Re-analyze your resume to generate the new breakdown.</p>
+                {% endif %}
+            </section>
+
+            <section class="analysis-section">
+                <h3>Overall Summary</h3>
+                <p>{{ analysis.summary or "No summary available." }}</p>
+            </section>
+
+            <div class="analysis-grid">
+
+                <section class="analysis-section">
+                    <h3>Strengths</h3>
+                    {% if analysis.strengths %}
+                    <ul class="analysis-list analysis-positive">
+                        {% for item in analysis.strengths %}
+                        <li>{{ item }}</li>
+                        {% endfor %}
+                    </ul>
+                    {% else %}
+                    <p>No specific strengths were identified.</p>
+                    {% endif %}
+                </section>
+
+                <section class="analysis-section">
+                    <h3>Areas to Improve</h3>
+                    {% if analysis.weaknesses %}
+                    <ul class="analysis-list analysis-warning">
+                        {% for item in analysis.weaknesses %}
+                        <li>{{ item }}</li>
+                        {% endfor %}
+                    </ul>
+                    {% else %}
+                    <p>No major weaknesses were identified.</p>
+                    {% endif %}
+                </section>
+
+                <section class="analysis-section">
+                    <h3>Detected Skills</h3>
+                    {% if analysis.detected_skills %}
+                    <div class="analysis-tags">
+                        {% for item in analysis.detected_skills %}
+                        <span>{{ item }}</span>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <p>No skills were detected in the extracted text.</p>
+                    {% endif %}
+                </section>
+
+                <section class="analysis-section">
+                    <h3>Missing Keywords</h3>
+                    {% if analysis.missing_keywords %}
+                    <div class="analysis-tags analysis-missing-tags">
+                        {% for item in analysis.missing_keywords %}
+                        <span>{{ item }}</span>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <p>No additional keywords were suggested.</p>
+                    {% endif %}
+                </section>
+
+            </div>
+
+            <section class="analysis-section">
+                <h3>Improvement Suggestions</h3>
+                {% if analysis.suggestions %}
+                <ol class="analysis-list">
+                    {% for item in analysis.suggestions %}
+                    <li>{{ item }}</li>
+                    {% endfor %}
+                </ol>
+                {% else %}
+                <p>No additional suggestions are available.</p>
+                {% endif %}
+            </section>
+
+            <section class="analysis-section">
+                <h3>Formatting Feedback</h3>
+                {% if analysis.formatting_feedback %}
+                <ul class="analysis-list">
+                    {% for item in analysis.formatting_feedback %}
+                    <li>{{ item }}</li>
+                    {% endfor %}
+                </ul>
+                {% else %}
+                <p>No formatting feedback is available.</p>
+                {% endif %}
+            </section>
+
+            <div class="analysis-footer">
+                <a href="/student/resumes" class="analysis-back-button">
+                    Back to My Resumes
+                </a>
+
+                <form action="/student/resumes/{{ resume.id }}/analyze"
+                      method="POST">
+                    <button type="submit" class="resume-analyze-button">
+                        Re-analyze Resume
+                    </button>
+                </form>
+            </div>
+
+        </section>
+    </main>
+</div>
+</body>
+</html>

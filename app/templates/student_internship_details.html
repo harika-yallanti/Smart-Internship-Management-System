@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>InternBridge | Internship Details</title>
+    <link rel="stylesheet" href="/static/css/dashboard.css">
+    <link rel="stylesheet" href="/static/css/student.css">
+</head>
+<body>
+<div class="dashboard-layout">
+
+    
+<aside class="sidebar">
+    <div class="brand">
+        <div class="brand-icon">IB</div>
+        <span>InternBridge</span>
+    </div>
+
+    <div class="sidebar-label">STUDENT WORKSPACE</div>
+
+    <nav class="sidebar-nav">
+        <a href="/dashboard" class="nav-link">▦ Dashboard</a>
+        <a href="/student/internships" class="nav-link active">▤ Browse Internships</a>
+        <a href="/student/applications" class="nav-link">▣ My Applications</a>
+        <a href="/student/resumes" class="nav-link">📄 My Resumes</a>
+    </nav>
+
+    <div class="sidebar-bottom">
+        <div class="admin-profile">
+            <div class="avatar">
+                {{ user.full_name[0]|upper }}
+            </div>
+            <div>
+                <strong>{{ user.full_name }}</strong>
+                <span>Student</span>
+            </div>
+        </div>
+
+        <form action="/logout" method="POST">
+            <button type="submit" class="logout-button">
+                ↪ Sign out
+            </button>
+        </form>
+    </div>
+</aside>
+
+    <main class="main-content">
+
+        <header class="topbar">
+            <div>
+                <span>Student Workspace / Internships / Details</span>
+                <h2>Internship Details</h2>
+            </div>
+            <div class="account-status">Account active</div>
+        </header>
+
+        <div class="student-back-link">
+            <a href="/student/internships">← Back to Internships</a>
+        </div>
+
+        {% if request.query_params.get('expired') %}
+        <div class="student-alert error">
+            The application deadline for this internship has passed.
+        </div>
+        {% endif %}
+
+        {% if request.query_params.get('already_applied') %}
+        <div class="student-alert error">
+            You have already applied for this internship.
+        </div>
+        {% endif %}
+
+        {% if request.query_params.get('invalid_resume') %}
+        <div class="student-alert error">
+            Please select a valid resume from your uploaded resumes.
+        </div>
+        {% endif %}
+
+        <section class="student-section">
+
+            <div class="student-section-header">
+                <div>
+                    <span class="section-eyebrow">INTERNSHIP OPPORTUNITY</span>
+                    <h2>{{ internship.title }}</h2>
+                    <p>{{ internship.company.company_name }}</p>
+                </div>
+                <span class="student-open-badge">Open</span>
+            </div>
+
+            <div class="student-internship-meta">
+                <span>{{ internship.location or 'Location not specified' }}</span>
+                <span>{{ internship.internship_type or 'Not specified' }}</span>
+                <span>
+                    {% if internship.duration_months %}
+                        {{ internship.duration_months }} months
+                    {% else %}
+                        Duration not specified
+                    {% endif %}
+                </span>
+            </div>
+
+            <div class="student-stipend">
+                {% if internship.stipend and internship.stipend > 0 %}
+                    ₹{{ "{:,.0f}".format(internship.stipend|float) }} / month
+                {% else %}
+                    Unpaid / Not specified
+                {% endif %}
+            </div>
+
+            <div class="student-details-grid">
+
+                <div class="student-detail-item">
+                    <strong>Available Openings</strong>
+                    <span>{{ internship.openings or 'Not specified' }}</span>
+                </div>
+
+                <div class="student-detail-item">
+                    <strong>Application Deadline</strong>
+                    <span>
+                        {% if internship.application_deadline %}
+                            {{ internship.application_deadline.strftime('%d %b %Y') }}
+                        {% else %}
+                            Not specified
+                        {% endif %}
+                    </span>
+                </div>
+
+                <div class="student-detail-item">
+                    <strong>Expected Start Date</strong>
+                    <span>
+                        {% if internship.start_date %}
+                            {{ internship.start_date.strftime('%d %b %Y') }}
+                        {% else %}
+                            Not specified
+                        {% endif %}
+                    </span>
+                </div>
+
+                <div class="student-detail-item">
+                    <strong>Duration</strong>
+                    <span>
+                        {% if internship.duration_months %}
+                            {{ internship.duration_months }} months
+                        {% else %}
+                            Not specified
+                        {% endif %}
+                    </span>
+                </div>
+
+            </div>
+
+            <div class="student-detail-section">
+                <h3>About This Internship</h3>
+                <p>{{ internship.description or 'No description provided.' }}</p>
+            </div>
+
+            <div class="student-detail-section">
+                <h3>Requirements</h3>
+                <p>{{ internship.requirements or 'No additional requirements specified.' }}</p>
+            </div>
+
+            <div class="student-detail-section">
+                <h3>Required Skills</h3>
+
+                {% if internship.required_skills %}
+                <div class="student-skill-list">
+                    {% if internship.required_skills is string %}
+                        {% for skill in internship.required_skills.split(',') %}
+                            <span>{{ skill.strip() }}</span>
+                        {% endfor %}
+                    {% else %}
+                        {% for skill in internship.required_skills %}
+                            <span>{{ skill }}</span>
+                        {% endfor %}
+                    {% endif %}
+                </div>
+                {% else %}
+                <p>No specific skills listed.</p>
+                {% endif %}
+            </div>
+
+        </section>
+
+        <section class="student-section student-application-section">
+            <section class="student-section resume-match-section">
+                <div class="student-section-header">
+                    <div>
+                        <h2>AI Resume–Internship Match</h2>
+                        <p>See how your resume matches this internship's required skills.</p>
+                    </div>
+                </div>
+                {% if resume_match and resume_match.score is not none %}
+                <div class="resume-match-card">
+                    <div class="resume-match-score">
+                        <span class="resume-match-percentage">
+                            {{ resume_match.score }}%
+                        </span>
+                        <span class="resume-match-label">Overall Skill Match</span>
+                    </div>
+                    <div class="resume-match-progress">
+                        <div
+                           class="resume-match-progress-fill"
+                           style="width: {{ resume_match.score }}%;"
+                        ></div>
+                    </div>
+
+        <p class="resume-match-source">
+            Based on: <strong>{{ primary_resume.file_name }}</strong>
+        </p>
+
+        <div class="resume-match-columns">
+            <div>
+                <h4>Matched Skills ({{ resume_match.matched_skills|length }})</h4>
+
+                <div class="resume-match-tags">
+                    {% for skill in resume_match.matched_skills %}
+                    <span class="resume-match-tag matched">{{ skill }}</span>
+                    {% else %}
+                    <p>No matching skills detected.</p>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div>
+                <h4>Skills to Improve ({{ resume_match.missing_skills|length }})</h4>
+
+                <div class="resume-match-tags">
+                    {% for skill in resume_match.missing_skills %}
+                    <span class="resume-match-tag missing">{{ skill }}</span>
+                    {% else %}
+                    <p>All required skills were detected!</p>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        {% if resume_match.suggestions %}
+        <div class="resume-match-suggestions">
+            <h4>Improvement Suggestions</h4>
+
+            <ul>
+                {% for suggestion in resume_match.suggestions %}
+                <li>{{ suggestion }}</li>
+                {% endfor %}
+            </ul>
+        </div>
+        {% endif %}
+    </div>
+
+    {% elif not resumes %}
+
+    <div class="resume-match-empty">
+        Upload a resume to see how your skills match this internship.
+        <a href="/student/resumes">Go to My Resumes</a>
+    </div>
+
+    {% else %}
+
+    <div class="resume-match-empty">
+        We couldn't calculate a match because the selected primary resume
+        does not contain readable text. Upload a text-based PDF or DOCX resume.
+    </div>
+
+    {% endif %}
+</section>
+            <div class="student-section-header">
+                <div>
+                    <h2>Apply for This Internship</h2>
+                    <p>Submit your application to the company.</p>
+                </div>
+            </div>
+
+            {% if existing_application %}
+
+                <div class="student-alert">
+                    You have already applied for this internship.
+                    Your current application status is:
+                    <strong>{{ existing_application.status.replace('_', ' ')|title }}</strong>.
+                </div>
+
+                <a href="/student/applications" class="student-primary-button">
+                    View My Applications
+                </a>
+
+            {% else %}
+
+                <form action="/student/internships/{{ internship.id }}/apply"
+                      method="POST"
+                      class="student-application-form">
+
+                    <div class="student-form-group">
+                        <label for="resume_id">Select Resume</label>
+
+                        <select name="resume_id" id="resume_id">
+                            <option value="">Apply without a resume</option>
+
+                            {% for resume in resumes %}
+                            <option
+                                value="{{ resume.id }}"
+                                {% if primary_resume and resume.id == primary_resume.id %}selected{% endif %}
+                                >
+                                {{ resume.file_name }}
+                                {% if resume.is_primary %}(Primary){% endif %}
+                            </option>
+                            {% endfor %}
+                        </select>
+
+                        {% if not resumes %}
+                        <small>You have not uploaded a resume yet. You can still apply without one.</small>
+                        {% endif %}
+                    </div>
+
+                    <div class="student-form-group">
+                        <label for="cover_letter">Cover Letter</label>
+                        <textarea
+                            name="cover_letter"
+                            id="cover_letter"
+                            rows="6"
+                            placeholder="Introduce yourself and explain why you are interested in this internship..."
+                        ></textarea>
+                    </div>
+
+                    <button type="submit" class="student-primary-button">
+                        Submit Application
+                    </button>
+
+                </form>
+
+            {% endif %}
+        </section>
+
+        <footer class="student-footer">
+            © 2026 InternBridge | AI-Powered Smart Internship Management Platform
+        </footer>
+
+    </main>
+</div>
+</body>
+</html>

@@ -1,0 +1,217 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>InternBridge | Internship Management</title>
+    <link rel="stylesheet" href="/static/css/admin.css">
+</head>
+<body>
+
+<div class="admin-layout">
+
+    <aside class="sidebar">
+        <div class="brand">
+            <div class="brand-icon">IB</div>
+            <span>InternBridge</span>
+        </div>
+
+        <div class="sidebar-label">ADMIN WORKSPACE</div>
+
+        <nav class="sidebar-nav">
+            <a href="/admin">▦ Dashboard</a>
+            <a href="/admin/users">♙ User Management</a>
+            <a href="/admin/companies">▣ Company Management</a>
+            <a href="/admin/internships" class="active">▤ Internship Management</a>
+            <a href="/admin/mentors"> Mentor Management</a>
+            <a href="/dashboard">↗ User Workspace</a>
+        </nav>
+
+        <div class="sidebar-bottom">
+            <div class="admin-profile">
+                <div class="avatar">
+                    {{ user.full_name[0]|upper }}
+                </div>
+                <div>
+                    <strong>{{ user.full_name }}</strong>
+                    <span>Administrator</span>
+                </div>
+            </div>
+
+            <form action="/logout" method="POST">
+                <button type="submit" class="logout-button">
+                    ↪ Sign out
+                </button>
+            </form>
+        </div>
+    </aside>
+
+    <main class="main-content">
+
+        <header class="topbar">
+            <div>
+                <span class="breadcrumb">Admin / Internship Management</span>
+                <h1>Internship Management</h1>
+            </div>
+
+            <div class="admin-status">
+                <span class="status-dot"></span>
+                Administrator access
+            </div>
+        </header>
+
+        <section class="welcome-section">
+            <div>
+                <span class="eyebrow">INTERNBRIDGE ADMINISTRATION</span>
+                <h2>Manage Internship Postings</h2>
+                <p>Monitor internship opportunities posted by registered companies and manage their availability.</p>
+            </div>
+            <div class="welcome-icon">IB</div>
+        </section>
+
+        {% if request.query_params.get("updated") %}
+        <div class="alert success">
+            Internship status updated successfully.
+        </div>
+        {% endif %}
+
+        {% if request.query_params.get("error") == "internship_not_found" %}
+        <div class="alert error">
+            The requested internship was not found.
+        </div>
+        {% elif request.query_params.get("error") == "invalid_status" %}
+        <div class="alert error">
+            Invalid internship status selected.
+        </div>
+        {% endif %}
+
+        <section class="recent-section">
+
+            <div class="section-heading">
+                <div>
+                    <h2>All Internships</h2>
+                    <p>Internship opportunities registered on the platform</p><br>
+                </div>
+                <span class="user-count">{{ internships|length }} Internships</span>
+            </div>
+
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Internship</th>
+                            <th>Company</th>
+                            <th>Location</th>
+                            <th>Type</th>
+                            <th>Stipend</th>
+                            <th>Openings</th>
+                            <th>Deadline</th>
+                            <th>Status</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        {% for internship in internships %}
+                        <tr>
+                            <td class="user-name">
+                                {{ internship.title }}
+                            </td>
+
+                            <td>
+                                {% if internship.company %}
+                                    {{ internship.company.company_name }}
+                                {% else %}
+                                    —
+                                {% endif %}
+                            </td>
+
+                            <td>
+                                {{ internship.location or "Not specified" }}
+                            </td>
+
+                            <td>
+                                {{ internship.internship_type or "Not specified" }}
+                            </td>
+
+                            <td>
+                                {% if internship.stipend %}
+                                    ₹{{ "%.2f"|format(internship.stipend) }}
+                                {% else %}
+                                    Unpaid
+                                {% endif %}
+                            </td>
+
+                            <td>{{ internship.openings or 0 }}</td>
+
+                            <td>
+                                {% if internship.application_deadline %}
+                                    {{ internship.application_deadline.strftime("%d %b %Y") }}
+                                {% else %}
+                                    —
+                                {% endif %}
+                            </td>
+
+                            <td>
+                                {% if internship.status|lower == "open" %}
+                                <span class="account-status active">Open</span>
+                                {% elif internship.status|lower == "closed" %}
+                                <span class="account-status inactive">Closed</span>
+                                {% else %}
+                                <span class="account-status inactive">
+                                    {{ internship.status|capitalize }}
+                                </span>
+                                {% endif %}
+                            </td>
+
+                            <td>
+                                {% if internship.status|lower == "open" %}
+                                <form
+                                    action="/admin/internships/{{ internship.id }}/status"
+                                    method="POST"
+                                    class="status-form"
+                                >
+                                    <input type="hidden" name="status" value="closed">
+                                    <button type="submit" class="action-button deactivate">
+                                        Close
+                                    </button>
+                                </form>
+                                {% elif internship.status|lower == "closed" %}
+                                <form
+                                    action="/admin/internships/{{ internship.id }}/status"
+                                    method="POST"
+                                    class="status-form"
+                                >
+                                    <input type="hidden" name="status" value="open">
+                                    <button type="submit" class="action-button activate">
+                                        Reopen
+                                    </button>
+                                </form>
+                                {% else %}
+                                <span class="protected-label">No action</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="9" class="empty-state">
+                                No internships have been posted yet.
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+        </section>
+
+        <footer>
+            © 2026 InternBridge | AI-Powered Smart Internship Management Platform
+        </footer>
+
+    </main>
+</div>
+
+</body>
+</html>

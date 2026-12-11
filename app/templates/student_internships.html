@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>InternBridge | Browse Internships</title>
+    <link rel="stylesheet" href="/static/css/dashboard.css">
+    <link rel="stylesheet" href="/static/css/student.css">
+</head>
+<body>
+<div class="dashboard-layout">
+
+    
+<aside class="sidebar">
+    <div class="brand">
+        <div class="brand-icon">IB</div>
+        <span>InternBridge</span>
+    </div>
+
+    <div class="sidebar-label">STUDENT WORKSPACE</div>
+
+    <nav class="sidebar-nav">
+        <a href="/dashboard" class="nav-link">▦ Dashboard</a>
+        <a href="/student/internships" class="nav-link active">▤ Browse Internships</a>
+        <a href="/student/applications" class="nav-link">▣ My Applications</a>
+        <a href="/student/resumes" class="nav-link">📄 My Resumes</a>
+    </nav>
+
+    <div class="sidebar-bottom">
+        <div class="admin-profile">
+            <div class="avatar">
+                {{ user.full_name[0]|upper }}
+            </div>
+            <div>
+                <strong>{{ user.full_name }}</strong>
+                <span>Student</span>
+            </div>
+        </div>
+
+        <form action="/logout" method="POST">
+            <button type="submit" class="logout-button">
+                ↪ Sign out
+            </button>
+        </form>
+    </div>
+</aside>
+
+    <main class="main-content">
+        <header class="topbar">
+            <div>
+                <span>Student Workspace / Internships</span>
+                <h2>Browse Internships</h2>
+            </div>
+            <div class="account-status">Account active</div>
+        </header>
+
+        <section class="student-welcome">
+            <div>
+                <span class="section-eyebrow">CAREER OPPORTUNITIES</span>
+                <h1>Find Your Next Internship</h1>
+                <p>Explore opportunities from verified companies and take the next step in your career.</p>
+            </div>
+            <a href="/student/applications" class="student-secondary-button">
+                My Applications
+            </a>
+        </section>
+
+        {% if request.query_params.get('not_found') %}
+        <div class="student-alert error">
+            The requested internship is no longer available.
+        </div>
+        {% endif %}
+
+        <section class="student-section">
+            <div class="student-section-header">
+                <div>
+                    <h2>Available Internships</h2>
+                    <p>Explore open internship opportunities from approved companies.</p>
+                </div>
+                <span class="student-count">{{ internships|length }} Opportunities</span>
+            </div>
+
+            {% if internships %}
+            <div class="student-internship-grid">
+                {% for internship in internships %}
+                <article class="student-internship-card">
+
+                    <div class="student-card-header">
+                        <div>
+                            <span class="student-company-name">
+                                {{ internship.company.company_name }}
+                            </span>
+                            <h3>{{ internship.title }}</h3>
+                        </div>
+                        <span class="student-open-badge">Open</span>
+                    </div>
+
+                    <div class="student-internship-meta">
+                        <span>{{ internship.location or 'Location not specified' }}</span>
+                        <span>{{ internship.internship_type or 'Not specified' }}</span>
+                        <span>
+                            {% if internship.duration_months %}
+                                {{ internship.duration_months }} months
+                            {% else %}
+                                Duration not specified
+                            {% endif %}
+                        </span>
+                    </div>
+
+                    <div class="student-stipend">
+                        {% if internship.stipend and internship.stipend > 0 %}
+                            ₹{{ "{:,.0f}".format(internship.stipend|float) }} / month
+                        {% else %}
+                            Unpaid / Not specified
+                        {% endif %}
+                    </div>
+
+                    <p class="student-internship-description">
+                        {{ internship.description[:180] }}
+                        {% if internship.description|length > 180 %}...{% endif %}
+                    </p>
+
+                    {% if internship.required_skills %}
+                    <div class="student-required-skills">
+                        <strong>Required Skills</strong>
+                        <div class="student-skill-list">
+                            {% if internship.required_skills is string %}
+                                {% for skill in internship.required_skills.split(',') %}
+                                    <span>{{ skill.strip() }}</span>
+                                {% endfor %}
+                            {% else %}
+                                {% for skill in internship.required_skills %}
+                                    <span>{{ skill }}</span>
+                                {% endfor %}
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    <div class="student-card-footer">
+                        {% if internship.application_deadline %}
+                        <span>
+                            Deadline: {{ internship.application_deadline.strftime('%d %b %Y') }}
+                        </span>
+                        {% else %}
+                        <span>Deadline not specified</span>
+                        {% endif %}
+
+                        <a href="/student/internships/{{ internship.id }}"
+                           class="student-primary-button">
+                            {% if internship.id in applied_ids %}
+                                View Application
+                            {% else %}
+                                View Details
+                            {% endif %}
+                        </a>
+                    </div>
+
+                </article>
+                {% endfor %}
+            </div>
+
+            {% else %}
+            <div class="student-empty-state">
+                <div class="student-empty-icon">▤</div>
+                <h3>No internships available right now</h3>
+                <p>New opportunities from approved companies will appear here. Please check again later.</p>
+            </div>
+            {% endif %}
+        </section>
+
+        <footer class="student-footer">
+            © 2026 InternBridge | AI-Powered Smart Internship Management Platform
+        </footer>
+    </main>
+</div>
+</body>
+</html>

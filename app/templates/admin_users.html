@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>InternBridge | User Management</title>
+    <link rel="stylesheet" href="/static/css/admin.css">
+</head>
+<body>
+
+<div class="admin-layout">
+
+    <aside class="sidebar">
+        <div class="brand">
+            <div class="brand-icon">IB</div>
+            <span>InternBridge</span>
+        </div>
+
+        <div class="sidebar-label">ADMIN WORKSPACE</div>
+
+        <nav class="sidebar-nav">
+            <a href="/admin">▦ Dashboard</a>
+            <a href="/admin/users" class="active">♙ User Management</a>
+            <a href="/admin/companies">▣ Company Management</a>
+            <a href="/admin/internships">▤ Internship Management</a>
+            <a href="/admin/mentors"> Mentor Management</a>
+            <a href="/dashboard">↗ User Workspace</a>
+        </nav>
+
+        <div class="sidebar-bottom">
+            <div class="admin-profile">
+                <div class="avatar">
+                    {{ user.full_name[0]|upper }}
+                </div>
+                <div>
+                    <strong>{{ user.full_name }}</strong>
+                    <span>Administrator</span>
+                </div>
+            </div>
+
+            <form action="/logout" method="POST">
+                <button type="submit" class="logout-button">
+                    ↪ Sign out
+                </button>
+            </form>
+        </div>
+    </aside>
+
+    <main class="main-content">
+
+        <header class="topbar">
+            <div>
+                <span class="breadcrumb">Admin / User Management</span>
+                <h1>User Management</h1>
+            </div>
+
+            <div class="admin-status">
+                <span class="status-dot"></span>
+                Administrator access
+            </div>
+        </header>
+
+        <section class="welcome-section">
+            <div>
+                <span class="eyebrow">INTERNBRIDGE ADMINISTRATION</span>
+                <h2>Manage Platform Users</h2>
+                <p>View registered accounts and manage their access to InternBridge.</p>
+            </div>
+            <div class="welcome-icon">IB</div>
+        </section>
+
+        {% if request.query_params.get("updated") %}
+        <div class="alert success">
+            User account status updated successfully.
+        </div>
+        {% endif %}
+
+        {% if request.query_params.get("error") == "admin_protected" %}
+        <div class="alert error">
+            Administrator accounts cannot be deactivated from this page.
+        </div>
+        {% elif request.query_params.get("error") == "user_not_found" %}
+        <div class="alert error">
+            The requested user account was not found.
+        </div>
+        {% endif %}
+
+        <section class="recent-section">
+
+            <div class="section-heading">
+                <div>
+                    <h2>Registered Users</h2>
+                    <p>All accounts registered on the platform</p><br>
+                </div>
+                <span class="user-count">{{ users|length }} Accounts</span>
+            </div>
+
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>User</th>
+                            <th>Email Address</th>
+                            <th>Role</th>
+                            <th>Verification</th>
+                            <th>Account Status</th>
+                            <th>Registered On</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        {% for account in users %}
+                        <tr>
+                            <td class="user-name">
+                                {{ account.full_name }}
+                            </td>
+
+                            <td>{{ account.email }}</td>
+
+                            <td>
+                                <span class="role-badge {{ account.role }}">
+                                    {{ account.role|capitalize }}
+                                </span>
+                            </td>
+
+                            <td>
+                                {% if account.is_verified %}
+                                <span class="account-status active">Verified</span>
+                                {% else %}
+                                <span class="account-status inactive">Not verified</span>
+                                {% endif %}
+                            </td>
+
+                            <td>
+                                {% if account.is_active %}
+                                <span class="account-status active">Active</span>
+                                {% else %}
+                                <span class="account-status inactive">Inactive</span>
+                                {% endif %}
+                            </td>
+
+                            <td>
+                                {% if account.created_at %}
+                                {{ account.created_at.strftime("%d %b %Y") }}
+                                {% else %}
+                                —
+                                {% endif %}
+                            </td>
+
+                            <td>
+                                {% if account.role != "admin" %}
+                                <form
+                                    action="/admin/users/{{ account.id }}/status"
+                                    method="POST"
+                                    class="status-form"
+                                >
+                                    {% if account.is_active %}
+                                    <input type="hidden" name="is_active" value="false">
+                                    <button type="submit" class="action-button deactivate">
+                                        Deactivate
+                                    </button>
+                                    {% else %}
+                                    <input type="hidden" name="is_active" value="true">
+                                    <button type="submit" class="action-button activate">
+                                        Activate
+                                    </button>
+                                    {% endif %}
+                                </form>
+                                {% else %}
+                                <span class="protected-label">Protected</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="7" class="empty-state">
+                                No registered users found.
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+        </section>
+
+        <footer>
+            © 2026 InternBridge | AI-Powered Smart Internship Management Platform
+        </footer>
+
+    </main>
+</div>
+
+</body>
+</html>

@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>InternBridge | Mentor Management</title>
+    <link rel="stylesheet" href="/static/css/admin.css">
+</head>
+<body>
+
+<div class="admin-layout">
+
+    <aside class="sidebar">
+        <div class="brand">
+            <div class="brand-icon">IB</div>
+            <span>InternBridge</span>
+        </div>
+
+        <div class="sidebar-label">ADMIN WORKSPACE</div>
+
+        <nav class="sidebar-nav">
+            <a href="/admin">▦ Dashboard</a>
+            <a href="/admin/users">♙ User Management</a>
+            <a href="/admin/companies">▣ Company Management</a>
+            <a href="/admin/internships">▤ Internship Management</a>
+            <a href="/admin/mentors" class="active">Mentor Management</a>
+            <a href="/dashboard">↗ User Workspace</a>
+        </nav>
+
+        <div class="sidebar-bottom">
+            <div class="admin-profile">
+                <div class="avatar">{{ user.full_name[0]|upper }}</div>
+                <div>
+                    <strong>{{ user.full_name }}</strong>
+                    <span>Administrator</span>
+                </div>
+            </div>
+
+            <form action="/logout" method="POST">
+                <button type="submit" class="logout-button">Sign out</button>
+            </form>
+        </div>
+    </aside>
+
+    <main class="main-content">
+
+        <header class="topbar">
+            <div>
+                <span class="breadcrumb">Admin / Mentor Management</span>
+                <h1>Mentor Management</h1>
+            </div>
+            <div class="admin-status">
+                <span class="status-dot"></span>
+                Administrator access
+            </div>
+        </header>
+
+        <section class="welcome-section">
+            <div>
+                <span class="eyebrow">INTERNBRIDGE ADMINISTRATION</span>
+                <h2>Manage Company Mentors</h2>
+                <p>Associate registered mentors with approved companies.</p>
+            </div>
+            <div class="welcome-icon">IB</div>
+        </section>
+
+        {% if request.query_params.get("updated") %}
+        <div class="alert success">
+            Mentor company association updated successfully.
+        </div>
+        {% endif %}
+
+        {% if request.query_params.get("error") == "mentor_not_found" %}
+        <div class="alert error">
+            The mentor account was not found or is inactive.
+        </div>
+        {% elif request.query_params.get("error") == "invalid_company" %}
+        <div class="alert error">
+            Please select a valid approved company.
+        </div>
+        {% endif %}
+
+        <section class="recent-section">
+
+            <div class="section-heading">
+                <div>
+                    <h2>Registered Mentors</h2>
+                    <p>Manage mentor organization associations.</p><br>
+                </div>
+                <span class="user-count">{{ mentors|length }} Mentors</span>
+            </div>
+
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Mentor</th>
+                            <th>Email</th>
+                            <th>Designation</th>
+                            <th>Specialization</th>
+                            <th>Current Company</th>
+                            <th>Manage Association</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        {% for mentor in mentors %}
+                        <tr>
+                            <td class="user-name">
+                                {{ mentor.user.full_name }}
+                            </td>
+
+                            <td>{{ mentor.user.email }}</td>
+
+                            <td>{{ mentor.designation or "Not specified" }}</td>
+
+                            <td>{{ mentor.specialization or "Not specified" }}</td>
+
+                            <td>
+                                {% if mentor.company %}
+                                <span class="account-status active">
+                                    {{ mentor.company.company_name }}
+                                </span>
+                                {% else %}
+                                <span class="account-status inactive">
+                                    Not associated
+                                </span>
+                                {% endif %}
+                            </td>
+
+                            <td>
+                                <form
+                                    action="/admin/mentors/{{ mentor.id }}/company"
+                                    method="POST"
+                                    class="mentor-company-form"
+                                >
+                                    <select name="company_id" required>
+                                        <option value="0"
+                                            {% if not mentor.company_id %}selected{% endif %}>
+                                            No company
+                                        </option>
+
+                                        {% for company in companies %}
+                                        <option
+                                            value="{{ company.id }}"
+                                            {% if mentor.company_id == company.id %}selected{% endif %}
+                                        >
+                                            {{ company.company_name }}
+                                        </option>
+                                        {% endfor %}
+                                    </select>
+
+                                    <button type="submit" class="action-button activate">
+                                        Save
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+
+                        {% else %}
+                        <tr>
+                            <td colspan="6" class="empty-state">
+                                No mentor accounts registered yet.
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+        </section>
+
+        <footer>
+            &copy; 2026 InternBridge | AI-Powered Smart Internship Management Platform
+        </footer>
+
+    </main>
+</div>
+
+</body>
+</html>

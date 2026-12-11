@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>InternBridge | My Internships</title>
+    <link rel="stylesheet" href="/static/css/dashboard.css">
+    <link rel="stylesheet" href="/static/css/company.css">
+</head>
+<body>
+<div class="dashboard-layout">
+    <aside class="sidebar">
+        <div class="brand">
+            <div class="brand-icon">IB</div>
+            <span>InternBridge</span>
+        </div>
+
+        <div class="sidebar-label">COMPANY WORKSPACE</div>
+
+        <nav class="sidebar-nav">
+            <a href="/dashboard" class="nav-link">
+                <span class="nav-icon">▦</span> Dashboard
+            </a>
+            <a href="/company/internships" class="nav-link active">
+                <span class="nav-icon">▤</span> My Internships
+            </a>
+            <a href="/company/internships/new" class="nav-link">
+                <span class="nav-icon">＋</span> Post Internship
+            </a>
+            <a href="/company/applications" class="nav-link">
+                <span class="nav-icon">♙</span> Applications
+            </a>
+        </nav>
+
+        <div class="sidebar-bottom">
+            <div class="admin-profile">
+                <div class="avatar">{{ user.full_name[0]|upper }}</div>
+                <div>
+                    <strong>{{ user.full_name }}</strong>
+                    <span>Company Account</span>
+                </div>
+            </div>
+
+            <form action="/logout" method="POST">
+                <button type="submit" class="logout-button">↪ Sign out</button>
+            </form>
+        </div>
+    </aside>
+
+    <main class="main-content company-main">
+        <header class="topbar">
+            <div>
+                <p class="breadcrumb">Company Workspace / Internships</p>
+                <h1>My Internships</h1>
+            </div>
+            <div class="topbar-user">
+                <span class="status-dot"></span>
+                <span>Account active</span>
+            </div>
+        </header>
+
+        <section class="company-welcome">
+            <div>
+                <p class="eyebrow">INTERNSHIP MANAGEMENT</p>
+                <h2>{{ company.company_name }}</h2>
+                <p>Manage your internship opportunities and find talented students.</p>
+            </div>
+            <a href="/company/internships/new" class="primary-button">
+                + Post Internship
+            </a>
+        </section>
+
+        {% if request.query_params.get('created') %}
+        <div class="message success-message">Internship posted successfully.</div>
+        {% elif request.query_params.get('updated') %}
+        <div class="message success-message">Internship updated successfully.</div>
+        {% elif request.query_params.get('status_updated') %}
+        <div class="message success-message">Internship status updated.</div>
+        {% elif request.query_params.get('error') == 'approval_required' %}
+        <div class="message warning-message">
+            Your company must be approved by the administrator before managing internship postings.
+        </div>
+        {% elif request.query_params.get('error') == 'internship_not_found' %}
+        <div class="message warning-message">Internship not found.</div>
+        {% elif request.query_params.get('error') == 'invalid_values' %}
+        <div class="message warning-message">Please enter valid internship values.</div>
+        {% endif %}
+
+        {% if not company.is_approved %}
+        <div class="approval-notice">
+            <strong>Company approval pending</strong>
+            <p>Your company account needs administrator approval before you can publish internships.</p>
+        </div>
+        {% endif %}
+
+        <section class="internship-section">
+            <div class="section-heading">
+                <div>
+                    <h2>Your internship postings</h2>
+                    <p>All opportunities posted by your company.</p>
+                </div>
+                <span class="count-label">{{ internships|length }} Total</span>
+            </div>
+
+            {% if internships %}
+            <div class="internship-grid">
+                {% for internship in internships %}
+                <article class="internship-card">
+                    <div class="internship-card-top">
+                        <div class="internship-icon">▤</div>
+                        <span class="internship-status {{ 'open-status' if internship.status == 'open' else 'closed-status' }}">
+                            {{ internship.status|capitalize }}
+                        </span>
+                    </div>
+
+                    <h3>{{ internship.title }}</h3>
+                    <p class="internship-location">{{ internship.location or "Location not specified" }}</p>
+
+                    <p class="internship-description">
+                        {{ internship.description[:150] }}{% if internship.description|length > 150 %}...{% endif %}
+                    </p>
+
+                    <div class="internship-meta">
+                        <div>
+                            <span>Type</span>
+                            <strong>{{ internship.internship_type or "Not specified" }}</strong>
+                        </div>
+                        <div>
+                            <span>Duration</span>
+                            <strong>{{ internship.duration_months or "N/A" }} months</strong>
+                        </div>
+                        <div>
+                            <span>Stipend</span>
+                            <strong>₹{{ internship.stipend or 0 }}</strong>
+                        </div>
+                        <div>
+                            <span>Openings</span>
+                            <strong>{{ internship.openings }}</strong>
+                        </div>
+                    </div>
+
+                    <div class="internship-deadline">
+                        Application deadline:
+                        <strong>{{ internship.application_deadline.strftime('%d %b %Y') if internship.application_deadline else "Not specified" }}</strong>
+                    </div>
+
+                    <div class="internship-actions">
+                        <a href="/company/internships/{{ internship.id }}/edit" class="secondary-button">
+                            Edit
+                        </a>
+
+                        <form method="POST" action="/company/internships/{{ internship.id }}/status">
+                            {% if internship.status == 'open' %}
+                            <input type="hidden" name="status" value="closed">
+                            <button type="submit" class="close-button">Close</button>
+                            {% else %}
+                            <input type="hidden" name="status" value="open">
+                            <button type="submit" class="reopen-button">Reopen</button>
+                            {% endif %}
+                        </form>
+                    </div>
+                </article>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="empty-state">
+                <div class="empty-icon">▤</div>
+                <h3>No internships posted yet</h3>
+                <p>Start publishing internship opportunities to connect with students.</p>
+                {% if company.is_approved %}
+                <a href="/company/internships/new" class="primary-button">Post your first internship</a>
+                {% endif %}
+            </div>
+            {% endif %}
+        </section>
+
+        <footer class="dashboard-footer">
+            <span>© 2026 InternBridge</span>
+            <span>AI-Powered Smart Internship Management Platform</span>
+        </footer>
+    </main>
+</div>
+</body>
+</html>

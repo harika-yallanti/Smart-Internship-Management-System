@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>InternBridge | My Resumes</title>
+    <link rel="stylesheet" href="/static/css/dashboard.css">
+    <link rel="stylesheet" href="/static/css/student.css">
+</head>
+<body>
+<div class="dashboard-layout">
+
+    <aside class="sidebar">
+        <div class="brand">
+            <div class="brand-icon">IB</div>
+            <span>InternBridge</span>
+        </div>
+
+        <div class="sidebar-label">STUDENT WORKSPACE</div>
+
+        <nav class="sidebar-nav">
+            <a href="/dashboard" class="nav-link">▦ Dashboard</a>
+            <a href="/student/internships" class="nav-link">▤ Browse Internships</a>
+            <a href="/student/applications" class="nav-link">▣ My Applications</a>
+            <a href="/student/resumes" class="nav-link active">📄 My Resumes</a>
+        </nav>
+
+        <div class="sidebar-bottom">
+            <div class="admin-profile">
+                <div class="avatar">
+                    {{ user.full_name[0]|upper }}
+                </div>
+                <div>
+                    <strong>{{ user.full_name }}</strong>
+                    <span>Student</span>
+                </div>
+            </div>
+
+            <form action="/logout" method="POST">
+                <button type="submit" class="logout-button">
+                    ↪ Sign out
+                </button>
+            </form>
+        </div>
+    </aside>
+
+    <main class="main-content">
+        <header class="topbar">
+            <div>
+                <h2>My Resumes</h2>
+                <p>Manage your resumes for internship applications.</p>
+            </div>
+        </header>
+
+        <section class="page-content">
+
+            {% if request.query_params.get('uploaded') %}
+<div class="alert alert-success">
+    Resume uploaded successfully.
+</div>
+{% elif request.query_params.get('primary_updated') %}
+<div class="alert alert-success">
+    Primary resume updated successfully.
+</div>
+{% elif request.query_params.get('deleted') %}
+<div class="alert alert-success">
+    Resume deleted successfully.
+</div>
+{% endif %}
+
+{% if request.query_params.get('error') == 'resume_in_use' %}
+<div class="alert alert-error">
+    This resume is linked to an internship application and cannot be deleted.
+</div>
+{% elif request.query_params.get('error') == 'not_found' %}
+<div class="alert alert-error">
+    Resume not found.
+</div>
+{% elif request.query_params.get('error') == 'invalid_path' %}
+<div class="alert alert-error">
+    Invalid resume file location. The file was not deleted.
+</div>
+{% endif %}
+
+            {% if request.query_params.get('error') == 'invalid_type' %}
+            <div class="alert alert-error">
+                Only PDF and DOCX files are allowed.
+            </div>
+            {% elif request.query_params.get('error') == 'too_large' %}
+            <div class="alert alert-error">
+                File size exceeds the 15 MB limit.
+            </div>
+            {% elif request.query_params.get('error') == 'empty' %}
+            <div class="alert alert-error">
+                Please select a file to upload.
+            </div>
+            {% elif request.query_params.get('error') == 'invalid_file' %}
+            <div class="alert alert-error">
+                The selected file is invalid or corrupted.
+            </div>
+            {% elif request.query_params.get('error') == 'not_found' %}
+            <div class="alert alert-error">
+                Resume not found.
+            </div>
+            {% elif request.query_params.get('error') == 'file_missing' %}
+            <div class="alert alert-error">
+                The resume file could not be found on the server.
+            </div>
+            {% elif request.query_params.get('error') == 'invalid_path' %}
+            <div class="alert alert-error">
+                Invalid resume file location.
+            </div>
+            {% endif %}
+
+            {% if request.query_params.get('error') == 'no_text' %}
+            <div class="alert alert-error">
+                This resume does not contain readable text. Please upload a text-based PDF or DOCX file.
+            </div>
+            {% elif request.query_params.get('error') == 'analysis_failed' %}
+            <div class="alert alert-error">
+                Resume analysis could not be completed. Please try again.
+            </div>
+            {% elif request.query_params.get('error') == 'ai_unavailable' %}
+            <div class="alert alert-error">
+                The AI service is currently unavailable. Please try again later.
+            </div>
+            {% elif request.query_params.get('error') == 'not_analyzed' %}
+            <div class="alert alert-error">
+                This resume has not been analyzed yet.
+            </div>
+            {% endif %}
+
+            <section class="resume-upload-card">
+                <h3>📤 Upload New Resume</h3>
+                <p>Upload your latest resume in PDF or DOCX format.</p>
+
+                <form action="/student/resumes/upload"
+                      method="POST"
+                      enctype="multipart/form-data">
+
+                    <label for="resume_file">📎 Choose Resume</label>
+
+                    <input
+                        type="file"
+                        id="resume_file"
+                        name="resume_file"
+                        accept=".pdf,.docx"
+                        required
+                    >
+
+                    <p class="upload-hint">
+                        Supported formats: PDF, DOCX. Maximum size: 15 MB.
+                    </p>
+
+                    <button type="submit" class="resume-upload-button">
+                        Upload Resume
+                    </button>
+                </form>
+            </section>
+
+            <section class="resume-list-section">
+    <h3>📂 Uploaded Resumes</h3>
+
+    {% if resumes %}
+    <div class="resume-list">
+        {% for resume in resumes %}
+        <div class="resume-card">
+
+            <div class="resume-card-info">
+                <h4>{{ resume.file_name }}</h4>
+
+                <p>
+                    {{ resume.file_type|upper }} ·
+                    {{ "%.2f"|format(resume.file_size / 1048576) }} MB
+                </p>
+
+                <p>Uploaded: {{ resume.uploaded_at }}</p>
+
+                {% if resume.is_primary %}
+                <span class="primary-resume">⭐ Primary Resume</span>
+                {% endif %}
+            </div>
+
+            <div class="resume-actions">
+
+                <a href="/student/resumes/{{ resume.id }}/download"
+                   class="resume-download-link">
+                    📥 Download
+                </a>
+
+                <form action="/student/resumes/{{ resume.id }}/analyze"
+                      method="POST">
+                    <button type="submit" class="resume-analyze-button">
+                        {% if resume.analysis_result %}
+                             Re-analyze Resume
+                        {% else %}
+                             Analyze Resume
+                        {% endif %}
+                    </button>
+                </form>
+
+                {% if resume.analysis_result %}
+                <a href="/student/resumes/{{ resume.id }}/analysis"
+                   class="resume-analysis-link">
+                    View Analysis ({{ "%.0f"|format(resume.ats_score or 0) }}%)
+                </a>
+                {% endif %}
+
+                {% if not resume.is_primary %}
+                <form action="/student/resumes/{{ resume.id }}/primary"
+                      method="POST">
+                    <button type="submit" class="resume-primary-button">
+                        ⭐ Set as Primary
+                    </button>
+                </form>
+                {% endif %}
+
+                <form action="/student/resumes/{{ resume.id }}/delete"
+                      method="POST"
+                      onsubmit="return confirm('Are you sure you want to delete this resume?');">
+                    <button type="submit" class="resume-delete-button">
+                        🗑️ Delete
+                    </button>
+                </form>
+
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    {% else %}
+    <div class="resume-empty">
+        <h4>No resumes uploaded yet</h4>
+        <p>Upload your resume to use it when applying for internships.</p>
+    </div>
+    {% endif %}
+</section>
+
+        </section>
+    </main>
+</div>
+</body>
+</html>

@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>InternBridge | Company Management</title>
+    <link rel="stylesheet" href="/static/css/admin.css">
+</head>
+<body>
+
+<div class="admin-layout">
+
+    <aside class="sidebar">
+        <div class="brand">
+            <div class="brand-icon">IB</div>
+            <span>InternBridge</span>
+        </div>
+
+        <div class="sidebar-label">ADMIN WORKSPACE</div>
+
+        <nav class="sidebar-nav">
+            <a href="/admin">▦ Dashboard</a>
+            <a href="/admin/users">♙ User Management</a>
+            <a href="/admin/companies" class="active">▣ Company Management</a>
+            <a href="/admin/internships">▤ Internship Management</a>
+            <a href="/admin/mentors"> Mentor Management</a>
+            <a href="/dashboard">↗ User Workspace</a>
+        </nav>
+
+        <div class="sidebar-bottom">
+            <div class="admin-profile">
+                <div class="avatar">
+                    {{ user.full_name[0]|upper }}
+                </div>
+                <div>
+                    <strong>{{ user.full_name }}</strong>
+                    <span>Administrator</span>
+                </div>
+            </div>
+
+            <form action="/logout" method="POST">
+                <button type="submit" class="logout-button">
+                    ↪ Sign out
+                </button>
+            </form>
+        </div>
+    </aside>
+
+    <main class="main-content">
+
+        <header class="topbar">
+            <div>
+                <span class="breadcrumb">Admin / Company Management</span>
+                <h1>Company Management</h1>
+            </div>
+
+            <div class="admin-status">
+                <span class="status-dot"></span>
+                Administrator access
+            </div>
+        </header>
+
+        <section class="welcome-section">
+            <div>
+                <span class="eyebrow">INTERNBRIDGE ADMINISTRATION</span>
+                <h2>Manage Registered Companies</h2>
+                <p>Review company registrations and manage their platform approval status.</p>
+            </div>
+            <div class="welcome-icon">IB</div>
+        </section>
+
+        {% if request.query_params.get("updated") %}
+        <div class="alert success">
+            Company approval status updated successfully.
+        </div>
+        {% endif %}
+
+        {% if request.query_params.get("error") == "company_not_found" %}
+        <div class="alert error">
+            The requested company was not found.
+        </div>
+        {% endif %}
+
+        <section class="recent-section">
+
+            <div class="section-heading">
+                <div>
+                    <h2>Registered Companies</h2>
+                    <p>Review company information and approval status</p><br>
+                </div>
+                <span class="user-count">{{ companies|length }} Companies</span>
+            </div>
+
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Company</th>
+                            <th>Contact Person</th>
+                            <th>Email Address</th>
+                            <th>Industry</th>
+                            <th>Location</th>
+                            <th>Approval Status</th>
+                            <th>Registered On</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        {% for company in companies %}
+                        <tr>
+                            <td class="user-name">
+                                {{ company.company_name }}
+                                {% if company.website %}
+                                <br>
+                                <a href="{{ company.website }}" target="_blank" rel="noopener noreferrer">
+                                    Visit Website
+                                </a>
+                                {% endif %}
+                            </td>
+
+                            <td>
+                                {% if company.user %}
+                                    {{ company.user.full_name }}
+                                {% else %}
+                                    —
+                                {% endif %}
+                            </td>
+
+                            <td>
+                                {% if company.user %}
+                                    {{ company.user.email }}
+                                {% else %}
+                                    —
+                                {% endif %}
+                            </td>
+
+                            <td>
+                                {{ company.industry or "Not specified" }}
+                            </td>
+
+                            <td>
+                                {{ company.location or "Not specified" }}
+                            </td>
+
+                            <td>
+                                {% if company.is_approved %}
+                                <span class="account-status active">Approved</span>
+                                {% else %}
+                                <span class="account-status inactive">Pending</span>
+                                {% endif %}
+                            </td>
+
+                            <td>
+                                {% if company.created_at %}
+                                    {{ company.created_at.strftime("%d %b %Y") }}
+                                {% else %}
+                                    —
+                                {% endif %}
+                            </td>
+
+                            <td>
+                                <form
+                                    action="/admin/companies/{{ company.id }}/approval"
+                                    method="POST"
+                                    class="status-form"
+                                >
+                                    {% if company.is_approved %}
+                                    <input type="hidden" name="is_approved" value="false">
+                                    <button type="submit" class="action-button deactivate">
+                                        Revoke Approval
+                                    </button>
+                                    {% else %}
+                                    <input type="hidden" name="is_approved" value="true">
+                                    <button type="submit" class="action-button activate">
+                                        Approve
+                                    </button>
+                                    {% endif %}
+                                </form>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="8" class="empty-state">
+                                No registered companies found.
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+        </section>
+
+        <footer>
+            © 2026 InternBridge | AI-Powered Smart Internship Management Platform
+        </footer>
+
+    </main>
+</div>
+
+</body>
+</html>

@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>InternBridge | Admin Dashboard</title>
+    <link rel="stylesheet" href="/static/css/admin.css">
+</head>
+<body>
+
+<div class="admin-layout">
+
+    <aside class="sidebar">
+        <div class="brand">
+            <div class="brand-icon">IB</div>
+            <span>InternBridge</span>
+        </div>
+
+        <div class="sidebar-label">ADMIN WORKSPACE</div>
+
+        <nav class="sidebar-nav">
+            <a href="/admin" class="active">▦ Dashboard</a>
+            <a href="/admin/users">♙ User Management</a>
+            <a href="/admin/companies">▣ Company Management</a>
+            <a href="/admin/internships">▤ Internship Management</a>
+            <a href="/admin/mentors"> Mentor Management</a>
+            <a href="/dashboard">↗ User Workspace</a>
+        </nav>
+
+        <div class="sidebar-bottom">
+            <div class="admin-profile">
+                <div class="avatar">
+                    {{ user.full_name[0]|upper }}
+                </div>
+                <div>
+                    <strong>{{ user.full_name }}</strong>
+                    <span>Administrator</span>
+                </div>
+            </div>
+
+            <form action="/logout" method="POST">
+                <button type="submit" class="logout-button">
+                    ↪ Sign out
+                </button>
+            </form>
+        </div>
+    </aside>
+
+    <main class="main-content">
+
+        <header class="topbar">
+            <div>
+                <span class="breadcrumb">Admin / Dashboard</span>
+                <h1>Admin Dashboard</h1>
+            </div>
+
+            <div class="admin-status">
+                <span class="status-dot"></span>
+                Administrator access
+            </div>
+        </header>
+
+        <section class="welcome-section">
+            <div>
+                <span class="eyebrow">INTERNBRIDGE ADMINISTRATION</span>
+                <h2>Welcome back, {{ user.full_name }}!</h2>
+                <p>Monitor users, companies, internships, and platform activity from one place.</p>
+            </div>
+            <div class="welcome-icon">IB</div>
+        </section>
+
+        <section class="section-heading">
+            <div>
+                <h2>Platform Overview</h2>
+                <p>Current platform statistics</p>
+            </div>
+        </section>
+
+        <section class="stats-grid">
+
+            <div class="stat-card">
+                <div class="stat-icon navy">♙</div>
+                <span>Total Users</span>
+                <h3>{{ statistics.total_users }}</h3>
+                <small>Registered accounts</small>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-icon green">✓</div>
+                <span>Active Users</span>
+                <h3>{{ statistics.active_users }}</h3>
+                <small>Currently active accounts</small>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-icon blue">🎓</div>
+                <span>Students</span>
+                <h3>{{ statistics.students }}</h3>
+                <small>Student profiles</small>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-icon purple">▣</div>
+                <span>Companies</span>
+                <h3>{{ statistics.companies }}</h3>
+                <small>Registered companies</small>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-icon orange">♧</div>
+                <span>Mentors</span>
+                <h3>{{ statistics.mentors }}</h3>
+                <small>Registered mentors</small>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-icon red">!</div>
+                <span>Pending Approvals</span>
+                <h3>{{ statistics.pending_companies }}</h3>
+                <small>Companies awaiting approval</small>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-icon teal">▤</div>
+                <span>Internships</span>
+                <h3>{{ statistics.internships }}</h3>
+                <small>Total internship postings</small>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-icon pink">▧</div>
+                <span>Applications</span>
+                <h3>{{ statistics.applications }}</h3>
+                <small>Total applications received</small>
+            </div>
+
+        </section>
+
+        <section class="recent-section">
+            <div class="section-heading">
+                <div>
+                    <h2>Recently Registered Users</h2>
+                    <p>Latest accounts created on InternBridge</p>
+                </div>
+            </div>
+
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>User</th>
+                            <th>Email Address</th>
+                            <th>Role</th>
+                            <th>Status</th>
+                            <th>Registered On</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        {% for account in recent_users %}
+                        <tr>
+                            <td class="user-name">
+                                {{ account.full_name }}
+                            </td>
+                            <td>{{ account.email }}</td>
+                            <td>
+                                <span class="role-badge {{ account.role }}">
+                                    {{ account.role|capitalize }}
+                                </span>
+                            </td>
+                            <td>
+                                {% if account.is_active %}
+                                <span class="account-status active">Active</span>
+                                {% else %}
+                                <span class="account-status inactive">Inactive</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if account.created_at %}
+                                    {{ account.created_at.strftime("%d %b %Y") }}
+                                {% else %}
+                                    —
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="5" class="empty-state">
+                                No registered users found.
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <footer>
+            © 2026 InternBridge | AI-Powered Smart Internship Management Platform
+        </footer>
+
+    </main>
+
+</div>
+
+</body>
+</html>

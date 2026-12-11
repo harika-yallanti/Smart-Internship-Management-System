@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>InternBridge | Mentor Dashboard</title>
+    <link rel="stylesheet" href="/static/css/dashboard.css">
+    <link rel="stylesheet" href="/static/css/mentor.css">
+</head>
+<body>
+<div class="dashboard-layout">
+    
+<aside class="sidebar">
+    <div class="brand">
+        <div class="brand-icon">IB</div>
+        <span>InternBridge</span>
+    </div>
+
+    <div class="sidebar-label">MENTOR WORKSPACE</div>
+
+    <nav class="sidebar-nav">
+        <a href="/mentor/dashboard" class="nav-link active">
+            <span class="nav-icon">▦</span> Dashboard
+        </a>
+        <a href="/mentor/students" class="nav-link">
+            <span class="nav-icon">♙</span> Assigned Students
+        </a>
+    </nav>
+
+    <div class="sidebar-bottom">
+        <div class="admin-profile">
+            <div class="avatar">{{ user.full_name[0]|upper }}</div>
+            <div>
+                <strong>{{ user.full_name }}</strong>
+                <span>Mentor Account</span>
+            </div>
+        </div>
+
+        <form action="/logout" method="POST">
+            <button type="submit" class="logout-button">
+                <span>↪</span> Sign out
+            </button>
+        </form>
+    </div>
+</aside>
+
+    <main class="main-content">
+        <header class="topbar">
+            <div>
+                <span class="topbar-label">MENTOR WORKSPACE</span>
+                <h1>Dashboard</h1>
+            </div>
+            <div class="topbar-user">
+                {{ user.full_name }}
+            </div>
+        </header>
+
+        <section class="welcome-section">
+            <div>
+                <p class="welcome-label">MENTOR OVERVIEW</p>
+                <h2>Welcome, {{ user.full_name }}!</h2>
+                <p>Manage your assigned students and monitor their internship journey.</p>
+            </div>
+        </section>
+
+        <section class="summary-grid">
+            <div class="summary-card">
+                <span class="summary-title">Assigned Students</span>
+                <h2>{{ total_students }}</h2>
+                <p>Students assigned to you</p>
+            </div>
+
+            <div class="summary-card">
+                <span class="summary-title">Active Internships</span>
+                <h2>{{ active_internships }}</h2>
+                <p>Open internships linked to assignments</p>
+            </div>
+
+            <div class="summary-card">
+                <span class="summary-title">Mentor Experience</span>
+                <h2>{{ mentor.years_of_experience or 0 }}</h2>
+                <p>Years of experience</p>
+            </div>
+        </section>
+
+        <section class="content-section">
+            <div class="section-heading">
+                <div>
+                    <h2>Recent Assigned Students</h2>
+                    <p>Students whose applications have been assigned to you.</p>
+                </div>
+                <a href="/mentor/students" class="section-link">View All Students</a>
+            </div>
+
+            {% if applications %}
+            <div class="mentor-table-wrapper">
+                <table class="mentor-table">
+                    <thead>
+                        <tr>
+                            <th>Student</th>
+                            <th>Internship</th>
+                            <th>Application Status</th>
+                            <th>Resume</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for application in applications[:5] %}
+                        <tr>
+                            <td>
+                                <strong>{{ application.student.user.full_name }}</strong>
+                                <span>{{ application.student.user.email }}</span>
+                            </td>
+                            <td>{{ application.internship.title }}</td>
+                            <td>
+                                <span class="status-pill status-{{ application.status }}">
+                                    {{ application.status.replace('_', ' ')|title }}
+                                </span>
+                            </td>
+                            <td>
+                                {% if application.resume %}
+                                    {{ application.resume.file_name }}
+                                {% else %}
+                                    <span class="muted-text">Not available</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="empty-state">
+                <h3>No students assigned yet</h3>
+                <p>Students assigned to you by their company will appear here.</p>
+            </div>
+            {% endif %}
+        </section>
+
+        <section class="content-section">
+            <div class="section-heading">
+                <div>
+                    <h2>Mentor Profile</h2>
+                    <p>Your professional information.</p>
+                </div>
+            </div>
+
+            <div class="mentor-profile-grid">
+                <div class="mentor-profile-item">
+                    <span>Full Name</span>
+                    <strong>{{ user.full_name }}</strong>
+                </div>
+                <div class="mentor-profile-item">
+                    <span>Email</span>
+                    <strong>{{ user.email }}</strong>
+                </div>
+                <div class="mentor-profile-item">
+                    <span>Designation</span>
+                    <strong>{{ mentor.designation or 'Not provided' }}</strong>
+                </div>
+                <div class="mentor-profile-item">
+                    <span>Specialization</span>
+                    <strong>{{ mentor.specialization or 'Not provided' }}</strong>
+                </div>
+                <div class="mentor-profile-item">
+                    <span>Experience</span>
+                    <strong>{{ mentor.years_of_experience or 0 }} years</strong>
+                </div>
+                <div class="mentor-profile-item">
+                    <span>Associated Company</span>
+                    <strong>
+                        {{ mentor.company.company_name if mentor.company else 'Not associated' }}
+                    </strong>
+                </div>
+            </div>
+
+            {% if mentor.bio %}
+            <div class="mentor-bio">
+                <span>About</span>
+                <p>{{ mentor.bio }}</p>
+            </div>
+            {% endif %}
+        </section>
+
+        <footer class="dashboard-footer">
+            InternBridge - Smart Internship Management System
+        </footer>
+    </main>
+</div>
+</body>
+</html>

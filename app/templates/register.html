@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Create Account | InternBridge</title>
+    <link rel="stylesheet" href="/static/css/auth.css?v=2">
+</head>
+<body>
+
+<div class="auth-container">
+
+    <section class="auth-brand">
+        <div class="brand-content">
+
+            <a href="/login" class="brand-heading">
+                <div class="brand-logo">IB</div>
+                <span>InternBridge</span>
+            </a>
+
+            <div class="brand-message">
+                <span class="brand-eyebrow">YOUR CAREER. YOUR FUTURE.</span>
+                <h1>Turn your potential into <span>opportunity.</span></h1>
+                <p>
+                    Discover meaningful internships, connect with industry
+                    professionals, and build the experience that moves
+                    your career forward.
+                </p>
+            </div>
+
+            <div class="brand-preview">
+                <div class="preview-top">
+                    <div>
+                        <span class="preview-label">YOUR CAREER SPACE</span>
+                        <h3>Welcome to your next chapter</h3>
+                    </div>
+                    <span class="preview-status">● LIVE</span>
+                </div>
+
+                <div class="preview-stats">
+                    <div class="preview-stat">
+                        <span class="stat-icon">✦</span>
+                        <div>
+                            <strong>AI-powered</strong>
+                            <small>Skill matching</small>
+                        </div>
+                    </div>
+
+                    <div class="preview-stat">
+                        <span class="stat-icon">↗</span>
+                        <div>
+                            <strong>Career growth</strong>
+                            <small>Progress tracking</small>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="preview-bottom">
+                    <span class="preview-dot"></span>
+                    <span>Your next opportunity starts here</span>
+                </div>
+            </div>
+
+            <div class="brand-footer">
+                <span>Discover.</span>
+                <span>Connect.</span>
+                <span>Grow.</span>
+            </div>
+
+        </div>
+    </section>
+
+    <main class="auth-main">
+        <div class="auth-card register-card">
+
+            <div class="mobile-brand">
+                <div class="brand-logo">IB</div>
+                <span>InternBridge</span>
+            </div>
+
+            <div class="auth-heading">
+                <span class="eyebrow">GET STARTED</span>
+                <h2>Create your account</h2>
+                <p>Join InternBridge and take the next step in your career.</p>
+            </div>
+
+            {% if request.query_params.get("error") == "email_exists" %}
+            <div class="alert error">This email is already registered.</div>
+            {% elif request.query_params.get("error") == "invalid_role" %}
+            <div class="alert error">Please select a valid account type.</div>
+            {% elif request.query_params.get("error") == "invalid_password" %}
+            <div class="alert error">Password must contain at least 8 characters and no more than 72 UTF-8 bytes.</div>
+            {% elif request.query_params.get("error") == "invalid_email" %}
+            <div class="alert error">Please enter a valid email address.</div>
+            {% elif request.query_params.get("error") == "invalid_name" %}
+            <div class="alert error">Please enter a valid name.</div>
+            {% endif %}
+
+            <form action="/register" method="POST">
+
+                <div class="form-grid">
+
+                    <div class="form-group">
+                        <label for="full_name">Full name</label>
+                        <input
+                            type="text"
+                            id="full_name"
+                            name="full_name"
+                            placeholder="Enter your full name"
+                            maxlength="150"
+                            autocomplete="name"
+                            required
+                        >
+                    </div>
+
+                    <div class="form-group">
+                        <label for="email">Email address</label>
+                        <input
+                            type="email"
+                            id="email"
+                            name="email"
+                            placeholder="you@example.com"
+                            maxlength="255"
+                            autocomplete="email"
+                            required
+                        >
+                    </div>
+
+                    <div class="form-group">
+                        <label for="role">Account type</label>
+                        <select id="role" name="role" required>
+                            <option value="">Select account type</option>
+                            <option value="student">Student</option>
+                            <option value="company">Company</option>
+                            <option value="mentor">Mentor</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group" id="company-field" hidden>
+                        <label for="company_name">Company name</label>
+                        <input
+                            type="text"
+                            id="company_name"
+                            name="company_name"
+                            placeholder="Enter company name"
+                            maxlength="200"
+                        >
+                    </div>
+
+                    <div class="form-group password-group">
+                        <label for="password">Password</label>
+                        <div class="password-wrapper">
+                            <input
+                                type="password"
+                                id="password"
+                                name="password"
+                                placeholder="Create a password"
+                                minlength="8"
+                                autocomplete="new-password"
+                                required
+                            >
+                            <button
+                                type="button"
+                                class="password-toggle"
+                                onclick="togglePassword('password', this)"
+                            >Show</button>
+                        </div>
+                        <small class="field-hint">Minimum 8 characters</small>
+                    </div>
+
+                </div>
+
+                <button type="submit" class="primary-button">
+                    Create Account <span>→</span>
+                </button>
+
+            </form>
+
+            <div class="auth-divider"><span>OR</span></div>
+
+            
+<a href="#" id="google-signin" class="google-button">
+    <svg viewBox="0 0 48 48" aria-hidden="true">
+        <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+        <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.76 7.18l7.73 6C44.42 38.05 46.98 31.93 46.98 24.55z"/>
+        <path fill="#FBBC05" d="M10.53 28.59A14.4 14.4 0 0 1 9.75 24c0-1.59.27-3.13.76-4.59l-7.98-6.19A23.9 23.9 0 0 0 0 24c0 3.87.93 7.52 2.56 10.78l7.97-6.19z"/>
+        <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.91-5.8l-7.73-6c-2.15 1.45-4.92 2.3-8.18 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+    </svg>
+    Continue with Google
+</a>
+
+            <div class="auth-footer">
+                Already have an account?
+                <a href="/login">Sign in</a>
+            </div>
+
+            <p class="terms-note">
+                By registering, you agree to use InternBridge responsibly.
+            </p>
+
+        </div>
+    </main>
+</div>
+
+<script>
+function togglePassword(fieldId, button) {
+    const field = document.getElementById(fieldId);
+
+    if (field.type === "password") {
+        field.type = "text";
+        button.textContent = "Hide";
+    } else {
+        field.type = "password";
+        button.textContent = "Show";
+    }
+}
+
+const roleSelect = document.getElementById("role");
+const companyField = document.getElementById("company-field");
+const companyName = document.getElementById("company_name");
+
+function updateCompanyField() {
+    const isCompany = roleSelect.value === "company";
+
+    companyField.hidden = !isCompany;
+    companyName.required = isCompany;
+
+    if (!isCompany) {
+        companyName.value = "";
+    }
+}
+
+roleSelect.addEventListener("change", updateCompanyField);
+updateCompanyField();
+</script>
+<script type="module" src="/static/js/firebase-auth.js"></script>
+</body>
+</html>

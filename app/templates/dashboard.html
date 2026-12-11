@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>InternBridge | Dashboard</title>
+    <link rel="stylesheet" href="/static/css/dashboard.css">
+    {% if role == "admin" %}
+    <link rel="stylesheet" href="/static/css/admin.css">
+    {% elif role == "company" %}
+    <link rel="stylesheet" href="/static/css/company.css">
+    {% endif %}
+</head>
+<body>
+    <div class="{% if role == 'admin' %}admin-layout{% else %}dashboard-layout{% endif %}">
+        
+<aside class="sidebar">
+    <div class="brand">
+        <div class="brand-icon">IB</div>
+        <span>InternBridge</span>
+    </div>
+
+    {% if role == "admin" %}
+    <div class="sidebar-label">ADMIN WORKSPACE</div>
+
+    <nav class="sidebar-nav">
+        <a href="/admin">▦ Dashboard</a>
+        <a href="/admin/users">♙ User Management</a>
+        <a href="/admin/companies">▣ Company Management</a>
+        <a href="/admin/internships">▤ Internship Management</a>
+        <a href="/admin/mentors">Mentor Management</a>
+        <a href="/dashboard" class="active">↗ User Workspace</a>
+    </nav>
+
+    {% elif role == "company" %}
+    <div class="sidebar-label">COMPANY WORKSPACE</div>
+
+    <nav class="sidebar-nav">
+        <a href="/dashboard" class="nav-link active">
+            <span class="nav-icon">▦</span> Dashboard
+        </a>
+        <a href="/company/internships" class="nav-link">
+            <span class="nav-icon">▤</span> My Internships
+        </a>
+        {% if profile and profile.is_approved %}
+        <a href="/company/internships/new" class="nav-link">
+            <span class="nav-icon">＋</span> Post Internship
+        </a>
+        {% endif %}
+        <a href="/company/applications" class="nav-link">
+            <span class="nav-icon">♙</span> Applications
+        </a>
+    </nav>
+
+    {% elif role == "student" %}
+    <div class="sidebar-label">STUDENT WORKSPACE</div>
+
+    <nav class="sidebar-nav">
+        <a href="/dashboard" class="nav-link active">▦ Dashboard</a>
+        <a href="/student/internships" class="nav-link">▤ Browse Internships</a>
+        <a href="/student/applications" class="nav-link">▣ My Applications</a>
+        <a href="/student/resumes" class="nav-link">📄 My Resumes</a>
+    </nav>
+    {% else %}
+    <div class="sidebar-label">USER WORKSPACE</div>
+
+    <nav class="sidebar-nav">
+        <a href="/dashboard" class="nav-link active">▦ Dashboard</a>
+    </nav>
+    {% endif %}
+
+    <div class="sidebar-bottom">
+        <div class="{% if role == 'admin' %}admin-profile{% else %}admin-profile{% endif %}">
+            <div class="avatar">
+                {{ user.full_name[0]|upper }}
+            </div>
+            <div>
+                <strong>{{ user.full_name }}</strong>
+                <span>{{ role|capitalize }}</span>
+            </div>
+        </div>
+
+        <form action="/logout" method="POST">
+            <button type="submit" class="logout-button">
+                ↪ Sign out
+            </button>
+        </form>
+    </div>
+</aside>
+
+        <main class="main-content">
+            <header class="topbar">
+                <div>
+                    <p class="breadcrumb">Workspace / Dashboard</p>
+                    <h1>Dashboard</h1>
+                </div>
+                <div class="topbar-user">
+                    <span class="status-dot"></span>
+                    <span>Account active</span>
+                </div>
+            </header>
+
+            <section class="welcome-section">
+                <div>
+                    <p class="eyebrow">YOUR INTERNBRIDGE WORKSPACE</p>
+                    <h2>Welcome back, {{ user.full_name }}!</h2>
+                    <p class="welcome-description">
+                        Here's an overview of your account and workspace.
+                    </p>
+                </div>
+                <div class="welcome-decoration">IB</div>
+            </section>
+
+            <section class="summary-grid">
+                <article class="summary-card">
+                    <div class="summary-icon account-icon">♙</div>
+                    <p>Account type</p>
+                    <h3>{{ role|capitalize }}</h3>
+                    <span class="card-caption">Your registered role</span>
+                </article>
+
+                <article class="summary-card">
+                    <div class="summary-icon email-icon">✉</div>
+                    <p>Email address</p>
+                    <h3 class="email-value">{{ user.email }}</h3>
+                    <span class="card-caption">Registered email</span>
+                </article>
+
+                <article class="summary-card">
+                    <div class="summary-icon status-icon">✓</div>
+                    <p>Account status</p>
+                    <h3 class="status-value">Active</h3>
+                    <span class="card-caption">You can access your workspace</span>
+                </article>
+            </section>
+
+            <section class="content-section">
+                <div class="section-heading">
+                    <div>
+                        <h2>Your workspace</h2>
+                        <p>Information based on your account type.</p>
+                    </div>
+                </div>
+
+                {% if role == "student" %}
+                <article class="workspace-card">
+                    <div class="workspace-card-header">
+                        <div class="workspace-icon">🎓</div>
+                        <div>
+                            <h3>Student workspace</h3>
+                            <p>Build your profile and prepare for internship opportunities.</p>
+                        </div>
+                    </div>
+
+                    <div class="profile-details">
+                        <strong>{{ profile.college or "Not added yet" if profile else "Not added yet" }}</strong>
+                        <strong>{{ profile.degree or "Not added yet" if profile else "Not added yet" }}</strong>
+                        <strong>{{ profile.specialization or "Not added yet" if profile else "Not added yet" }}</strong>
+                        <strong>{{ profile.graduation_year or "Not added yet" if profile else "Not added yet" }}</strong>
+                        <strong>{{ profile.location or "Not added yet" if profile else "Not added yet" }}</strong>
+                        <strong>{{ profile.cgpa if profile and profile.cgpa is not none else "Not added yet" }}</strong>
+                    </div>
+                </article>
+
+                {% elif role == "company" %}
+                <article class="workspace-card">
+                    <div class="workspace-card-header">
+                        <div class="workspace-icon">🏢</div>
+                        <div>
+                            <h3>Company workspace</h3>
+                            <p>Manage your organization information and internship activities.</p>
+                        </div>
+                    </div>
+
+                    <div class="profile-details">
+                        <div class="detail-item">
+                            <span>Company name</span>
+                            <strong>{{ profile.company_name if profile else "Not added yet" }}</strong>
+                        </div>
+                        <div class="detail-item">
+                            <span>Industry</span>
+                            <strong>{{ profile.industry or "Not added yet" if profile else "Not added yet" }}</strong>
+                        </div>
+                        <div class="detail-item">
+                            <span>Location</span>
+                            <strong>{{ profile.location or "Not added yet" if profile else "Not added yet" }}</strong>
+                        </div>
+                        <div class="detail-item">
+                            <span>Company size</span>
+                            <strong>{{ profile.company_size or "Not added yet" if profile else "Not added yet" }}</strong>
+                        </div>
+                        <div class="detail-item">
+                            <span>Approval status</span>
+                            <strong>{{ "Approved" if profile and profile.is_approved else "Pending approval" }}</strong>
+                        </div>
+                        <div class="detail-item">
+                            <span>Website</span>
+                            <strong>{{ profile.website or "Not added yet" if profile else "Not added yet" }}</strong>
+                        </div>
+                    </div>
+                </article>
+
+                {% elif role == "mentor" %}
+                <article class="workspace-card">
+                    <div class="workspace-card-header">
+                        <div class="workspace-icon">👨‍🏫</div>
+                        <div>
+                            <h3>Mentor workspace</h3>
+                            <p>Share your experience and support student development.</p>
+                        </div>
+                    </div>
+
+                    <div class="profile-details">
+                        <div class="detail-item">
+                            <span>Designation</span>
+                            <strong>{{ profile.designation or "Not added yet" if profile else "Not added yet" }}</strong>
+                        </div>
+                        <div class="detail-item">
+                            <span>Specialization</span>
+                            <strong>{{ profile.specialization or "Not added yet" if profile else "Not added yet" }}</strong>
+                        </div>
+                        <div class="detail-item">
+                            <span>Years of experience</span>
+                            <strong>{{ profile.years_of_experience if profile else 0 }}</strong>
+                        </div>
+                        <div class="detail-item">
+                            <span>Bio</span>
+                            <strong>{{ profile.bio or "Not added yet" if profile else "Not added yet" }}</strong>
+                        </div>
+                    </div>
+                </article>
+
+                {% elif role == "admin" %}
+                <article class="workspace-card admin-card">
+                    <div class="workspace-card-header">
+                        <div class="workspace-icon">⚙</div>
+                        <div>
+                            <h3>Administrator workspace</h3>
+                            <p>Welcome to the InternBridge administration account.</p>
+                        </div>
+                    </div>
+                    <p class="admin-description">
+                        Your administrator account is active. Administrative
+                        management features can be added to this workspace next.
+                    </p>
+                </article>
+                {% endif %}
+            </section>
+
+            <footer class="dashboard-footer">
+                <span>© 2026 InternBridge</span>
+                <span>AI-Powered Smart Internship Management Platform</span>
+            </footer>
+        </main>
+    </div>
+</body>
+</html>

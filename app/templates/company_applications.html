@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>InternBridge | Applications</title>
+    <link rel="stylesheet" href="/static/css/dashboard.css">
+    <link rel="stylesheet" href="/static/css/company.css">
+</head>
+<body>
+<div class="dashboard-layout">
+    <aside class="sidebar">
+        <div class="brand">
+            <div class="brand-icon">IB</div>
+            <span>InternBridge</span>
+        </div>
+
+        <div class="sidebar-label">COMPANY WORKSPACE</div>
+
+        <nav class="sidebar-nav">
+            <a href="/dashboard" class="nav-link">
+                <span class="nav-icon">▦</span> Dashboard
+            </a>
+            <a href="/company/internships" class="nav-link">
+                <span class="nav-icon">▤</span> My Internships
+            </a>
+            <a href="/company/internships/new" class="nav-link">
+                <span class="nav-icon">＋</span> Post Internship
+            </a>
+            <a href="/company/applications" class="nav-link active">
+                <span class="nav-icon">♙</span> Applications
+            </a>
+        </nav>
+
+        <div class="sidebar-bottom">
+            <div class="admin-profile">
+                <div class="avatar">{{ user.full_name[0]|upper }}</div>
+                <div>
+                    <strong>{{ user.full_name }}</strong>
+                    <span>Company Account</span>
+                </div>
+            </div>
+
+            <form action="/logout" method="POST">
+                <button type="submit" class="logout-button">↪ Sign out</button>
+            </form>
+        </div>
+    </aside>
+
+    <main class="main-content company-main">
+        <header class="topbar">
+            <div>
+                <p class="breadcrumb">Company Workspace / Applications</p>
+                <h1>Student Applications</h1>
+            </div>
+            <div class="topbar-user">
+                <span class="status-dot"></span>
+                <span>Account active</span>
+            </div>
+        </header>
+
+        <section class="company-welcome">
+            <div>
+                <p class="eyebrow">APPLICATION MANAGEMENT</p>
+                <h2>{{ company.company_name }}</h2>
+                <p>Review student applications and manage your recruitment process.</p>
+            </div>
+            <a href="/company/internships" class="secondary-button">
+                My Internships
+            </a>
+        </section>
+
+        {% if request.query_params.get('updated') %}
+        <div class="message success-message">
+            Application status updated successfully.
+        </div>
+        {% elif request.query_params.get('mentor_updated') %}
+        <div class="message success-message">
+            Mentor assigned successfully.
+        </div>
+        {% elif request.query_params.get('error') == 'invalid_status' %}
+        <div class="message warning-message">
+            Invalid application status.
+        </div>
+        {% elif request.query_params.get('error') == 'application_not_found' %}
+        <div class="message warning-message">
+            Application not found.
+        </div>
+        {% elif request.query_params.get('error') == 'approval_required' %}
+        <div class="message warning-message">
+            Your company must be approved to manage applications.
+        </div>
+        {% elif request.query_params.get('error') == 'mentor_requires_selection' %}
+        <div class="message warning-message">
+            A mentor can only be assigned to a selected applicant.
+        </div>
+        {% elif request.query_params.get('error') == 'invalid_mentor' %}
+        <div class="message warning-message">
+            Please select an active mentor associated with your company.
+        </div>
+        {% endif %}
+
+        {% if not company.is_approved %}
+        <div class="approval-notice">
+            <strong>Company approval pending</strong>
+            <p>Your company must be approved before managing applications.</p>
+        </div>
+        {% endif %}
+
+        <section class="application-stats">
+            <div class="application-stat-card total-stat">
+                <span class="stat-label">Total Applications</span>
+                <strong>{{ application_stats.total }}</strong>
+            </div>
+
+            <div class="application-stat-card applied-stat">
+                <span class="stat-label">Applied</span>
+                <strong>{{ application_stats.applied }}</strong>
+            </div>
+
+            <div class="application-stat-card review-stat">
+                <span class="stat-label">Under Review</span>
+                <strong>{{ application_stats.under_review }}</strong>
+            </div>
+
+            <div class="application-stat-card shortlisted-stat">
+                <span class="stat-label">Shortlisted</span>
+                <strong>{{ application_stats.shortlisted }}</strong>
+            </div>
+
+            <div class="application-stat-card selected-stat">
+                <span class="stat-label">Selected</span>
+                <strong>{{ application_stats.selected }}</strong>
+            </div>
+
+            <div class="application-stat-card rejected-stat">
+                <span class="stat-label">Rejected</span>
+                <strong>{{ application_stats.rejected }}</strong>
+            </div>
+        </section>
+
+        <section class="internship-section">
+            <div class="section-heading">
+                <div>
+                    <h2>Received Applications</h2>
+                    <p>Students who applied to your internship opportunities.</p>
+                </div>
+                <span class="count-label">{{ applications|length }} Total</span>
+            </div>
+
+            <form method="GET" action="/company/applications" class="application-filter-form">
+
+                <div class="application-search-field">
+                    <label for="application-search">Search Applicants</label>
+                    <input
+                        type="text"
+                        id="application-search"
+                        name="search"
+                        placeholder="Search by student name or email"
+                        value="{{ search }}"
+                    >
+                </div>
+
+                <div class="application-filter-field">
+                    <label for="application-status-filter">Application Status</label>
+                    <select id="application-status-filter" name="status">
+                        <option value="">All Statuses</option>
+                        <option value="applied" {% if selected_status == 'applied' %}selected{% endif %}>Applied</option>
+                        <option value="under_review" {% if selected_status == 'under_review' %}selected{% endif %}>Under Review</option>
+                        <option value="shortlisted" {% if selected_status == 'shortlisted' %}selected{% endif %}>Shortlisted</option>
+                        <option value="selected" {% if selected_status == 'selected' %}selected{% endif %}>Selected</option>
+                        <option value="rejected" {% if selected_status == 'rejected' %}selected{% endif %}>Rejected</option>
+                        <option value="withdrawn" {% if selected_status == 'withdrawn' %}selected{% endif %}>Withdrawn</option>
+                    </select>
+                </div>
+
+                <div class="application-filter-field">
+                    <label for="internship-filter">Internship</label>
+                    <select id="internship-filter" name="internship_id">
+                        <option value="">All Internships</option>
+                        {% for internship in internships %}
+                        <option
+                            value="{{ internship.id }}"
+                            {% if selected_internship_id == internship.id %}selected{% endif %}
+                        >
+                            {{ internship.title }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="application-filter-field">
+                    <label for="application-sort">Sort by Resume Match</label>
+                    <select id="application-sort" name="sort_by">
+                        <option value="">Default Order</option>
+                        <option value="match_high" {% if sort_by == 'match_high' %}selected{% endif %}>
+                            Highest Match First
+                        </option>
+                        <option value="match_low" {% if sort_by == 'match_low' %}selected{% endif %}>
+                            Lowest Match First
+                        </option>
+                    </select>
+                </div>
+
+                <div class="application-filter-actions">
+                    <button type="submit" class="primary-button">Apply Filters</button>
+                    <a href="/company/applications" class="secondary-button">Clear Filters</a>
+                </div>
+
+            </form>
+
+            {% if applications %}
+            <div class="application-grid">
+                {% for application in applications %}
+                <article class="application-card">
+
+                    <div class="application-card-header">
+                        <div>
+                            <h3>{{ application.student.user.full_name }}</h3>
+                            <p>{{ application.student.user.email }}</p>
+                        </div>
+                        <span class="application-status {{ application.status|lower|replace('_', '-') }}">
+                            {{ application.status|replace('_', ' ')|title }}
+                        </span>
+                    </div>
+
+                    <div class="application-internship">
+                        <span>Applied for</span>
+                        <strong>{{ application.internship.title }}</strong>
+                    </div>
+
+                    <div class="applicant-details">
+                        <div>
+                            <span>College</span>
+                            <strong>{{ application.student.college or "Not provided" }}</strong>
+                        </div>
+                        <div>
+                            <span>Degree</span>
+                            <strong>{{ application.student.degree or "Not provided" }}</strong>
+                        </div>
+                        <div>
+                            <span>Specialization</span>
+                            <strong>{{ application.student.specialization or "Not provided" }}</strong>
+                        </div>
+                        <div>
+                            <span>Graduation Year</span>
+                            <strong>{{ application.student.graduation_year or "Not provided" }}</strong>
+                        </div>
+                        <div>
+                            <span>CGPA</span>
+                            <strong>{{ application.student.cgpa if application.student.cgpa is not none else "Not provided" }}</strong>
+                        </div>
+                        <div>
+                            <span>Location</span>
+                            <strong>{{ application.student.location or "Not provided" }}</strong>
+                        </div>
+                        <div>
+                            <span>Phone</span>
+                            <strong>{{ application.student.phone or "Not provided" }}</strong>
+                        </div>
+                        <div>
+                            <span>Skill Match Score</span>
+                            <strong>{{ application.skill_match_score if application.skill_match_score is not none else "Not available" }}</strong>
+                        </div>
+                    </div>
+
+                    <div class="applicant-skills">
+                        <h4>Skills</h4>
+                        {% if application.student.skills %}
+                            {% if application.student.skills is string %}
+                            <p>{{ application.student.skills }}</p>
+                            {% else %}
+                            <div class="skill-list">
+                                {% for skill in application.student.skills %}
+                                <span>{{ skill }}</span>
+                                {% endfor %}
+                            </div>
+                            {% endif %}
+                        {% else %}
+                        <p>Skills not provided.</p>
+                        {% endif %}
+                    </div>
+
+                    {% if application.cover_letter %}
+                    <div class="application-cover-letter">
+                        <h4>Cover Letter</h4>
+                        <p>{{ application.cover_letter }}</p>
+                    </div>
+                    {% endif %}
+
+                    <div class="application-resume">
+                        <h4>Resume</h4>
+
+                        {% if application.resume %}
+                        <p>{{ application.resume.file_name }}</p>
+
+                        <span>
+                            {{ application.resume.file_type|upper }}
+                            {% if application.resume.ats_score is not none %}
+                            | ATS Score: {{ application.resume.ats_score }}
+                            {% endif %}
+                        </span>
+
+                        <a href="/company/applications/{{ application.id }}/resume"
+                           class="resume-download-link">
+                            Download Resume
+                        </a>
+                        {% else %}
+                        <p>No resume attached.</p>
+                        {% endif %}
+                    </div>
+
+                    <div class="resume-skill-match">
+                        <h4>Resume Skill Evaluation</h4>
+
+                        {% if application.resume_match.score is not none %}
+                        <div class="resume-match-score">
+                            <span>Required Skill Match</span>
+                            <strong>{{ application.resume_match.score }}%</strong>
+                        </div>
+
+                        <div class="resume-match-lists">
+                            <div class="resume-match-group">
+                                <h5>Matched Skills</h5>
+
+                                {% if application.resume_match.matched_skills %}
+                                <div class="resume-match-tags">
+                                    {% for skill in application.resume_match.matched_skills %}
+                                    <span class="matched-skill">{{ skill }}</span>
+                                    {% endfor %}
+                                </div>
+                                {% else %}
+                                <p>No required skills matched.</p>
+                                {% endif %}
+                            </div>
+
+                            <div class="resume-match-group">
+                                <h5>Missing Skills</h5>
+
+                                {% if application.resume_match.missing_skills %}
+                                <div class="resume-match-tags">
+                                    {% for skill in application.resume_match.missing_skills %}
+                                    <span class="missing-skill">{{ skill }}</span>
+                                    {% endfor %}
+                                </div>
+                                {% else %}
+                                <p>No missing required skills.</p>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        {% else %}
+                        <p>Resume skill evaluation is unavailable. A readable resume and required internship skills are needed.</p>
+                        {% endif %}
+                    </div>
+
+                    <div class="application-date">
+                        Applied on:
+                        <strong>
+                            {{ application.applied_at.strftime('%d %b %Y, %I:%M %p') if application.applied_at else "Not available" }}
+                        </strong>
+                    </div>
+
+                    <form method="POST"
+                          action="/company/applications/{{ application.id }}/status"
+                          class="application-status-form">
+
+                        <label for="status-{{ application.id }}">Update Application Status</label>
+
+                        <select id="status-{{ application.id }}"
+                                name="status"
+                                {% if not company.is_approved %}disabled{% endif %}>
+
+                            <option value="under_review"
+                                {% if application.status == 'under_review' %}selected{% endif %}>
+                                Under Review
+                            </option>
+
+                            <option value="shortlisted"
+                                {% if application.status == 'shortlisted' %}selected{% endif %}>
+                                Shortlisted
+                            </option>
+
+                            <option value="selected"
+                                {% if application.status == 'selected' %}selected{% endif %}>
+                                Selected
+                            </option>
+
+                            <option value="rejected"
+                                {% if application.status == 'rejected' %}selected{% endif %}>
+                                Rejected
+                            </option>
+                        </select>
+
+                        <button type="submit"
+                                class="primary-button"
+                                {% if not company.is_approved %}disabled{% endif %}>
+                            Update Status
+                        </button>
+                    </form>
+
+                    {% if application.status == 'selected' %}
+                    <div class="mentor-assignment-panel">
+
+                        <h4>Mentor Assignment</h4>
+
+                        {% if application.mentor_assignment %}
+                        <p class="assigned-mentor">
+                            Currently assigned:
+                            <strong>
+                                {{ application.mentor_assignment.mentor.user.full_name }}
+                            </strong>
+                        </p>
+                        {% else %}
+                        <p class="unassigned-mentor">
+                            No mentor assigned yet.
+                        </p>
+                        {% endif %}
+
+                        {% if mentors %}
+                        <form
+                            method="POST"
+                            action="/company/applications/{{ application.id }}/mentor"
+                            class="mentor-assignment-form"
+                        >
+                            <label for="mentor-{{ application.id }}">
+                                {% if application.mentor_assignment %}
+                                Change Mentor
+                                {% else %}
+                                Select Mentor
+                                {% endif %}
+                            </label>
+
+                            <select
+                                id="mentor-{{ application.id }}"
+                                name="mentor_id"
+                                required
+                                {% if not company.is_approved %}disabled{% endif %}
+                            >
+                                <option value="">Choose a mentor</option>
+
+                                {% for mentor in mentors %}
+                                <option
+                                    value="{{ mentor.id }}"
+                                    {% if application.mentor_assignment and application.mentor_assignment.mentor_id == mentor.id %}selected{% endif %}
+                                >
+                                    {{ mentor.user.full_name }}
+                                    {% if mentor.designation %}
+                                    - {{ mentor.designation }}
+                                    {% endif %}
+                                </option>
+                                {% endfor %}
+                            </select>
+
+                            <button
+                                type="submit"
+                                class="primary-button"
+                                {% if not company.is_approved %}disabled{% endif %}
+                            >
+                                {% if application.mentor_assignment %}
+                                Reassign Mentor
+                                {% else %}
+                                Assign Mentor
+                                {% endif %}
+                            </button>
+                        </form>
+                        {% else %}
+                        <p class="no-mentors-message">
+                            No active mentors are associated with your company.
+                            Contact your administrator to associate a mentor.
+                        </p>
+                        {% endif %}
+
+                    </div>
+                    {% endif %}
+
+                </article>
+                {% endfor %}
+            </div>
+
+            {% else %}
+            <div class="empty-state">
+                <div class="empty-icon">♙</div>
+                <h3>No applications received yet</h3>
+                <p>Applications submitted by students for your internships will appear here.</p>
+                <a href="/company/internships" class="primary-button">
+                    View My Internships
+                </a>
+            </div>
+            {% endif %}
+        </section>
+
+        <footer class="dashboard-footer">
+            <span>© 2026 InternBridge</span>
+            <span>AI-Powered Smart Internship Management Platform</span>
+        </footer>
+    </main>
+</div>
+</body>
+</html>
