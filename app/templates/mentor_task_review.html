@@ -1,0 +1,165 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>InternBridge | Review Task</title>
+    <link rel="stylesheet" href="/static/css/dashboard.css">
+    <link rel="stylesheet" href="/static/css/mentor.css">
+</head>
+<body>
+<div class="dashboard-layout">
+    <aside class="sidebar">
+        <div class="brand">
+            <div class="brand-icon">IB</div>
+            <span>InternBridge</span>
+        </div>
+
+        <div class="sidebar-label">MENTOR WORKSPACE</div>
+
+        <a href="/mentor/dashboard" class="nav-link">
+                <span class="nav-icon">▦</span> Dashboard
+            </a>
+            <a href="/mentor/students" class="nav-link">
+                <span class="nav-icon">♙</span> Assigned Students
+            </a>
+            <a href="/mentor/tasks" class="nav-link active">
+                <span class="nav-icon">✓</span> Task Management
+            </a>
+            <a href="/mentor/attendance" class="nav-link">
+                <span class="nav-icon">◷</span> Attendance
+            </a>
+            <a href="/mentor/reports" class="nav-link">📝 Daily Work Reports</a>
+            <a href="/mentor/analytics" class="nav-link">
+                <span class="nav-icon">▤</span> Analytics
+            </a>
+        </nav>
+        <div class="sidebar-bottom">
+            <div class="admin-profile">
+                <div class="avatar">{{ user.full_name[0]|upper }}</div>
+                <div>
+                    <strong>{{ user.full_name }}</strong>
+                    <span>Mentor Account</span>
+                </div>
+            </div>
+
+            <form action="/logout" method="POST">
+                <button type="submit" class="logout-button">↪ Sign out</button>
+            </form>
+        </div>
+    </aside>
+
+    <main class="main-content">
+        <header class="topbar">
+            <div>
+                <span class="topbar-label">MENTOR WORKSPACE</span>
+                <h1>Review Submission</h1>
+            </div>
+            <div class="topbar-user">{{ user.full_name }}</div>
+        </header>
+
+        <section class="content-section">
+            <a href="/mentor/tasks" class="task-secondary-button">â† Back to Tasks</a>
+
+            <div class="mentor-task-card">
+                <div class="mentor-task-header">
+                    <div>
+                        <h2>{{ task.title }}</h2>
+                        <p>{{ task.description }}</p>
+                    </div>
+                    <span class="task-status status-{{ task.status }}">
+                        {{ task.status.replace('_', ' ')|title }}
+                    </span>
+                </div>
+
+                <div class="mentor-task-details">
+                    <div>
+                        <span>Assigned Student</span>
+                        <strong>{{ task.application.student.user.full_name }}</strong>
+                    </div>
+                    <div>
+                        <span>Internship</span>
+                        <strong>{{ task.application.internship.title }}</strong>
+                    </div>
+                    <div>
+                        <span>Priority</span>
+                        <strong>{{ task.priority|title }}</strong>
+                    </div>
+                    <div>
+                        <span>Due Date</span>
+                        <strong>{{ task.due_date.strftime('%d %b %Y') }}</strong>
+                    </div>
+                </div>
+            </div>
+
+            {% if success == 'completed' %}
+            <div class="task-alert task-alert-success">
+                Task marked as completed successfully.
+            </div>
+            {% endif %}
+
+            {% if error == 'not_submitted' %}
+            <div class="task-alert">
+                This task cannot be completed until the student submits it.
+            </div>
+            {% elif error == 'file_not_found' %}
+            <div class="task-alert">
+                No submission attachment was found.
+            </div>
+            {% elif error == 'invalid_path' %}
+            <div class="task-alert">
+                The submission attachment could not be accessed safely.
+            </div>
+            {% endif %}
+
+            <div class="mentor-task-card">
+                <h2>Student Submission</h2>
+
+                {% if task.status in ['submitted', 'completed'] %}
+                    <p>
+                        <strong>Submitted:</strong>
+                        {{ task.submitted_at.strftime('%d %b %Y, %I:%M %p') if task.submitted_at else 'Not available' }}
+                    </p>
+
+                    <h3>Written Response</h3>
+                    {% if task.submission_text %}
+                    <div class="task-submission-text">
+                        {{ task.submission_text }}
+                    </div>
+                    {% else %}
+                    <p>No written response provided.</p>
+                    {% endif %}
+
+                    <h3>Attachment</h3>
+                    {% if task.submission_file_path %}
+                    <p>{{ task.submission_file_name }}</p><br>
+                    <a href="/mentor/tasks/{{ task.id }}/download" class="task-primary-button">
+                        Download Submission
+                    </a><br><br>
+                    {% else %}
+                    <p>No attachment uploaded.</p>
+                    {% endif %}
+
+                    {% if task.status == 'submitted' %}
+                    <form action="/mentor/tasks/{{ task.id }}/complete" method="POST">
+                        <button type="submit" class="task-primary-button">
+                            Mark as Completed
+                        </button>
+                    </form>
+                    {% else %}
+                    <p><strong>This task has been marked as completed.</strong></p>
+                    {% endif %}
+                {% else %}
+                    <p>The student has not submitted this task yet.</p>
+                {% endif %}
+            </div>
+        </section>
+
+        <footer class="dashboard-footer">
+            InternBridge - Smart Internship Management System
+        </footer>
+    </main>
+</div>
+</body>
+</html>

@@ -1,0 +1,172 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>InternBridge | Create Task</title>
+    <link rel="stylesheet" href="/static/css/dashboard.css">
+    <link rel="stylesheet" href="/static/css/mentor.css">
+</head>
+<body>
+<div class="dashboard-layout">
+    <aside class="sidebar">
+        <div class="brand">
+            <div class="brand-icon">IB</div>
+            <span>InternBridge</span>
+        </div>
+
+        <div class="sidebar-label">MENTOR WORKSPACE</div>
+
+        <nav class="sidebar-nav">
+            <a href="/mentor/dashboard" class="nav-link">
+                <span class="nav-icon">▦</span> Dashboard
+            </a>
+            <a href="/mentor/students" class="nav-link">
+                <span class="nav-icon">♙</span> Assigned Students
+            </a>
+            <a href="/mentor/tasks" class="nav-link active">
+                <span class="nav-icon">✓</span> Task Management
+            </a>
+            <a href="/mentor/attendance" class="nav-link">
+                <span class="nav-icon">◷</span> Attendance
+            </a>
+            <a href="/mentor/reports" class="nav-link">📝 Daily Work Reports</a>
+            <a href="/mentor/analytics" class="nav-link">
+                <span class="nav-icon">▤</span> Analytics
+            </a>
+        </nav>
+
+        <div class="sidebar-bottom">
+            <div class="admin-profile">
+                <div class="avatar">{{ user.full_name[0]|upper }}</div>
+                <div>
+                    <strong>{{ user.full_name }}</strong>
+                    <span>Mentor Account</span>
+                </div>
+            </div>
+
+            <form action="/logout" method="POST">
+                <button type="submit" class="logout-button">↪ Sign out</button>
+            </form>
+        </div>
+    </aside>
+
+    <main class="main-content">
+        <header class="topbar">
+            <div>
+                <span class="topbar-label">MENTOR WORKSPACE</span>
+                <h1>Create Task</h1>
+            </div>
+            <div class="topbar-user">{{ user.full_name }}</div>
+        </header>
+
+        <section class="welcome-section">
+            <div>
+                <p class="welcome-label">TASK MANAGEMENT</p>
+                <h2>Create a Student Assignment</h2>
+                <p>Provide clear instructions and a deadline for your student.</p>
+            </div>
+        </section>
+
+        {% if error %}
+        <div class="task-alert task-alert-error">
+            {% if error == 'required_fields' %}
+                Please fill in all required fields.
+            {% elif error == 'title_too_long' %}
+                Task title cannot exceed 200 characters.
+            {% elif error == 'invalid_priority' %}
+                Please select a valid priority.
+            {% elif error == 'past_due_date' %}
+                Due date cannot be in the past.
+            {% elif error == 'invalid_student' %}
+                The selected student is not assigned to you.
+            {% else %}
+                Unable to create the task. Please check your information.
+            {% endif %}
+        </div>
+        {% endif %}
+
+        <section class="content-section">
+            <div class="task-form-card">
+                {% if applications %}
+                <form action="/mentor/tasks/new" method="POST" class="mentor-task-form">
+                    <div class="task-form-group">
+                        <label for="application_id">Assign To Student *</label>
+                        <select id="application_id" name="application_id" required>
+                            <option value="">Select an assigned student</option>
+                            {% for application in applications %}
+                            <option value="{{ application.id }}">
+                                {{ application.student.user.full_name }} - {{ application.internship.title }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="task-form-group">
+                        <label for="title">Task Title *</label>
+                        <input
+                            type="text"
+                            id="title"
+                            name="title"
+                            maxlength="200"
+                            placeholder="e.g. Develop a REST API using FastAPI"
+                            required
+                        >
+                    </div>
+
+                    <div class="task-form-group">
+                        <label for="description">Task Description *</label>
+                        <textarea
+                            id="description"
+                            name="description"
+                            rows="6"
+                            placeholder="Describe the task requirements, expected output and instructions..."
+                            required
+                        ></textarea>
+                    </div>
+
+                    <div class="task-form-row">
+                        <div class="task-form-group">
+                            <label for="priority">Priority *</label>
+                            <select id="priority" name="priority" required>
+                                <option value="low">Low</option>
+                                <option value="medium" selected>Medium</option>
+                                <option value="high">High</option>
+                            </select>
+                        </div>
+
+                        <div class="task-form-group">
+                            <label for="due_date">Due Date *</label>
+                            <input
+                                type="date"
+                                id="due_date"
+                                name="due_date"
+                                min="{{ today }}"
+                                required
+                            >
+                        </div>
+                    </div>
+
+                    <div class="task-form-actions">
+                        <a href="/mentor/tasks" class="task-secondary-button">Cancel</a>
+                        <button type="submit" class="task-primary-button">Create Task</button>
+                    </div>
+                </form>
+                {% else %}
+                <div class="empty-state">
+                    <h3>No assigned students available</h3>
+                    <p>You need to have students assigned to you before creating tasks.</p>
+                    <a href="/mentor/students" class="task-primary-button">View Assigned Students</a>
+                </div>
+                {% endif %}
+            </div>
+        </section>
+
+        <footer class="dashboard-footer">
+            InternBridge - Smart Internship Management System
+        </footer>
+    </main>
+</div>
+</body>
+</html>

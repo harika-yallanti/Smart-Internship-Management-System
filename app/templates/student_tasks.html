@@ -1,0 +1,158 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>InternBridge | My Tasks</title>
+    <link rel="stylesheet" href="/static/css/dashboard.css">
+    <link rel="stylesheet" href="/static/css/student.css">
+</head>
+<body>
+<div class="dashboard-layout">
+
+    <aside class="sidebar">
+        <div class="brand">
+            <div class="brand-icon">IB</div>
+            <span>InternBridge</span>
+        </div>
+
+        <div class="sidebar-label">STUDENT WORKSPACE</div>
+
+                <nav class="sidebar-nav">
+            <a href="/dashboard" class="nav-link">▦ Dashboard</a>
+            <a href="/student/internships" class="nav-link">▤ Browse Internships</a>
+            <a href="/student/applications" class="nav-link">▣ My Applications</a>
+            <a href="/student/resumes" class="nav-link">📄 My Resumes</a>
+            <a href="/student/tasks" class="nav-link active">📋 My Tasks</a>
+            <a href="/student/attendance" class="nav-link">◷ My Attendance</a>
+            <a href="/student/reports" class="nav-link">📝 Daily Work Reports</a>
+        </nav>
+
+        <div class="sidebar-bottom">
+            <div class="admin-profile">
+                <div class="avatar">
+                    {{ user.full_name[0]|upper }}
+                </div>
+                <div>
+                    <strong>{{ user.full_name }}</strong>
+                    <span>Student</span>
+                </div>
+            </div>
+
+            <form action="/logout" method="POST">
+                <button type="submit" class="logout-button">
+                    ↪ Sign out
+                </button>
+            </form>
+        </div>
+    </aside>
+
+    <main class="main-content">
+
+        <header class="topbar">
+            <div>
+                <span>Student Workspace / Tasks</span>
+                <h2>My Tasks</h2>
+            </div>
+            <div class="account-status">Account active</div>
+        </header>
+
+        <section class="student-welcome">
+            <div>
+                <span class="section-eyebrow">TASK MANAGEMENT</span>
+                <h1>Your Internship Tasks</h1>
+                <p>View assignments from your mentor, track deadlines and submit your work.</p>
+            </div>
+
+            <a href="/student/applications" class="student-primary-button">
+                My Applications
+            </a>
+        </section>
+
+        {% if request.query_params.get('error') == 'not_found' %}
+        <div class="student-alert">
+            The requested task could not be found.
+        </div>
+        {% endif %}
+
+        <section class="student-section">
+
+            <div class="student-section-header">
+                <div>
+                    <h2>Assigned Tasks</h2>
+                    <p>Complete your assignments before their deadlines.</p>
+                </div>
+                <span class="student-count">
+                    {{ tasks|length }} Tasks
+                </span>
+            </div>
+
+            {% if tasks %}
+
+            <div class="student-tasks-list">
+
+                {% for task in tasks %}
+
+                <article class="student-task-card">
+
+                    <div class="student-task-header">
+                        <div>
+                            <span class="student-company-name">
+                                {{ task.application.internship.title }}
+                            </span>
+                            <h3>{{ task.title }}</h3>
+                        </div>
+
+                        <span class="student-status-badge status-{{ task.status }}">
+                            {{ task.status.replace('_', ' ')|title }}
+                        </span>
+                    </div>
+
+                    <p class="student-task-description">
+                        {{ task.description|truncate(180) }}
+                    </p>
+
+                    <div class="student-internship-meta">
+                        <span>
+                            Priority: {{ task.priority|title }}
+                        </span>
+                        <span>
+                            Due: {{ task.due_date.strftime('%d %b %Y') }}
+                        </span>
+                        <span>
+                            {% if task.submitted_at %}
+                                Submitted: {{ task.submitted_at.strftime('%d %b %Y') }}
+                            {% else %}
+                                Not submitted
+                            {% endif %}
+                        </span>
+                    </div>
+
+                    <div class="student-task-actions">
+                        <a href="/student/tasks/{{ task.id }}" class="student-primary-button">
+                            View Task
+                        </a>
+                    </div>
+
+                </article>
+
+                {% endfor %}
+
+            </div>
+
+            {% else %}
+
+            <div class="student-empty-state">
+                <h3>No Tasks Assigned Yet</h3>
+                <p>Your mentor's assignments will appear here when they are assigned.</p>
+            </div>
+
+            {% endif %}
+
+        </section>
+
+    </main>
+</div>
+</body>
+</html>

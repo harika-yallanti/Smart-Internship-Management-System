@@ -1,0 +1,209 @@
+﻿
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>InternBridge | Mentor Attendance</title>
+    <link rel="stylesheet" href="/static/css/dashboard.css">
+    <link rel="stylesheet" href="/static/css/mentor.css">
+</head>
+<body>
+<div class="dashboard-layout">
+    <aside class="sidebar">
+        <div class="brand">
+            <div class="brand-icon">IB</div>
+            <span>InternBridge</span>
+        </div>
+
+        <div class="sidebar-label">MENTOR WORKSPACE</div>
+
+        <nav class="sidebar-nav">
+            <a href="/mentor/dashboard" class="nav-link">
+                <span class="nav-icon">â–¦</span> Dashboard
+            </a>
+            <a href="/mentor/students" class="nav-link">
+                <span class="nav-icon">â™™</span> Assigned Students
+            </a>
+            <a href="/mentor/tasks" class="nav-link">
+                <span class="nav-icon">âœ“</span> Task Management
+            </a>
+            <a href="/mentor/attendance" class="nav-link active">
+                <span class="nav-icon">â—·</span> Attendance
+            </a>
+            <a href="/mentor/reports" class="nav-link">📝 Daily Work Reports</a>
+            <a href="/mentor/analytics" class="nav-link">
+                <span class="nav-icon">â–¤</span> Analytics
+            </a>
+        </nav>
+
+        <div class="sidebar-bottom">
+            <div class="admin-profile">
+                <div class="avatar">{{ user.full_name[0]|upper }}</div>
+                <div>
+                    <strong>{{ user.full_name }}</strong>
+                    <span>Mentor Account</span>
+                </div>
+            </div>
+            <form action="/logout" method="POST">
+                <button type="submit" class="logout-button">↪  Sign out</button>
+            </form>
+        </div>
+    </aside>
+
+    <main class="main-content">
+        <header class="topbar">
+            <div>
+                <p class="breadcrumb">Mentor Workspace / Attendance</p>
+                <h2>Attendance Overview</h2>
+            </div>
+            <span class="status-badge status-active">Account active</span>
+        </header>
+
+        <section class="welcome-banner">
+            <div>
+                <span class="eyebrow">ATTENDANCE MANAGEMENT</span>
+                <h1>Intern Attendance</h1>
+                <p>Monitor daily attendance, check-in times, check-out times, and working hours for your assigned interns.</p>
+            </div>
+        </section>
+
+        <section class="mentor-attendance-summary">
+            <div class="mentor-attendance-stat">
+                <span>Total Records</span>
+                <strong>{{ total_records }}</strong>
+            </div>
+            <div class="mentor-attendance-stat">
+                <span>Present</span>
+                <strong>{{ present_count }}</strong>
+            </div>
+            <div class="mentor-attendance-stat">
+                <span>Absent</span>
+                <strong>{{ absent_count }}</strong>
+            </div>
+            <div class="mentor-attendance-stat">
+                <span>Late</span>
+                <strong>{{ late_count }}</strong>
+            </div>
+            <div class="mentor-attendance-stat">
+                <span>Half Day</span>
+                <strong>{{ half_day_count }}</strong>
+            </div>
+        </section>
+
+
+<section class="mentor-attendance-filters">
+    <form method="GET" action="/mentor/attendance" class="attendance-filter-form">
+        <div class="attendance-filter-field">
+            <label for="student_id">Filter by Student</label>
+            <select name="student_id" id="student_id">
+                <option value="">All Students</option>
+                {% for id, name in students.items() %}
+                <option value="{{ id }}" {% if selected_student_id == id %}selected{% endif %}>
+                    {{ name }}
+                </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="attendance-filter-field">
+            <label for="attendance_date">Filter by Date</label>
+            <input
+                type="date"
+                name="attendance_date"
+                id="attendance_date"
+                value="{{ selected_attendance_date }}"
+            >
+        </div>
+
+        <div class="attendance-filter-actions">
+            <button type="submit" class="attendance-filter-button">Apply Filters</button>
+            <a href="/mentor/attendance" class="attendance-clear-button">Clear Filters</a>
+        </div>
+    </form>
+</section>
+
+        <section class="mentor-attendance-panel">
+            <div class="section-heading">
+                <div>
+                    <h2>Attendance History</h2>
+                    <p>Attendance records for interns assigned to you.</p>
+                </div>
+                <span class="record-count">{{ total_records }} Records</span>
+            </div>
+
+            {% if attendance_records %}
+            <div class="mentor-attendance-table-wrapper">
+                <table class="mentor-attendance-table">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Student</th>
+                            <th>Internship</th>
+                            <th>Check-in</th>
+                            <th>Check-out</th>
+                            <th>Working Hours</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for record in attendance_records %}
+                        {% set application = application_lookup.get(record.application_id) %}
+                        <tr>
+                            <td>{{ record.attendance_date.strftime('%d %b %Y') }}</td>
+                            <td>
+                                {% if application and application.student and application.student.user %}
+                                    {{ application.student.user.full_name }}
+                                {% else %}
+                                    Student
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if application and application.internship %}
+                                    {{ application.internship.title }}
+                                {% else %}
+                                    Internship
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if record.check_in %}
+                                    {{ record.check_in|india_time }}
+                                {% else %}
+                                    --
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if record.check_out %}
+                                    {{ record.check_out|india_time }}
+                                {% else %}
+                                    --
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if record.working_hours|float < 1 %}
+                                    {{ (record.working_hours|float * 60)|round(0)|int }} mins
+                                {% else %}
+                                    {{ '%.2f'|format(record.working_hours|float) }} hrs
+                                {% endif %}
+                            </td>
+                            <td>
+                                <span class="mentor-attendance-status status-{{ record.status }}">
+                                    {{ record.status|replace('_', ' ')|title }}
+                                </span>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="empty-state">
+                <h3>No attendance records yet</h3>
+                <p>Attendance records will appear here when your assigned interns check in and out.</p>
+            </div>
+            {% endif %}
+        </section>
+    </main>
+</div>
+</body>
+</html>

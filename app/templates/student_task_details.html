@@ -1,0 +1,232 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>InternBridge | Task Details</title>
+    <link rel="stylesheet" href="/static/css/dashboard.css">
+    <link rel="stylesheet" href="/static/css/student.css">
+</head>
+<body>
+<div class="dashboard-layout">
+
+    <aside class="sidebar">
+        <div class="brand">
+            <div class="brand-icon">IB</div>
+            <span>InternBridge</span>
+        </div>
+
+        <div class="sidebar-label">STUDENT WORKSPACE</div>
+
+                <nav class="sidebar-nav">
+            <a href="/dashboard" class="nav-link">▦ Dashboard</a>
+            <a href="/student/internships" class="nav-link">▤ Browse Internships</a>
+            <a href="/student/applications" class="nav-link">▣ My Applications</a>
+            <a href="/student/resumes" class="nav-link">📄 My Resumes</a>
+            <a href="/student/tasks" class="nav-link active">📋 My Tasks</a>
+            <a href="/student/attendance" class="nav-link">◷ My Attendance</a>
+            <a href="/student/reports" class="nav-link">📝 Daily Work Reports</a>
+        </nav>
+
+        <div class="sidebar-bottom">
+            <div class="admin-profile">
+                <div class="avatar">
+                    {{ user.full_name[0]|upper }}
+                </div>
+                <div>
+                    <strong>{{ user.full_name }}</strong>
+                    <span>Student</span>
+                </div>
+            </div>
+
+            <form action="/logout" method="POST">
+                <button type="submit" class="logout-button">
+                    ↪ Sign out
+                </button>
+            </form>
+        </div>
+    </aside>
+
+    <main class="main-content">
+
+        <header class="topbar">
+            <div>
+                <span>Student Workspace / My Tasks / Details</span>
+                <h2>Task Details</h2>
+            </div>
+            <div class="account-status">Account active</div>
+        </header>
+
+        <section class="student-welcome">
+            <div>
+                <span class="section-eyebrow">ASSIGNED TASK</span>
+                <h1>{{ task.title }}</h1>
+                <p>Review the assignment details and submit your completed work.</p>
+            </div>
+
+            <a href="/student/tasks" class="student-secondary-button">
+                Back to My Tasks
+            </a>
+        </section>
+
+        {% if request.query_params.get('submitted') %}
+        <div class="student-alert">
+            Your task submission was saved successfully.
+        </div>
+        {% endif %}
+
+        {% if request.query_params.get('error') %}
+        <div class="student-alert">
+            {% set error = request.query_params.get('error') %}
+            {% if error == 'locked' %}
+                This task has been completed and can no longer be changed.
+            {% elif error == 'invalid_file' %}
+                Invalid file. Upload a valid PDF, DOCX, ZIP or TXT file.
+            {% elif error == 'empty_file' %}
+                The selected file is empty.
+            {% elif error == 'file_too_large' %}
+                The selected file exceeds the maximum upload size.
+            {% elif error == 'empty_submission' %}
+                Enter your response or attach a file before submitting.
+            {% elif error == 'file_not_found' %}
+                No submission file was found.
+            {% elif error == 'invalid_path' %}
+                The submission file path is invalid.
+            {% else %}
+                Unable to process your request. Please try again.
+            {% endif %}
+        </div>
+        {% endif %}
+
+        <section class="student-section">
+
+            <div class="student-task-detail-card">
+
+                <div class="student-task-header">
+                    <div>
+                        <span class="student-company-name">
+                            {{ task.application.internship.title }}
+                        </span>
+                        <h2>{{ task.title }}</h2>
+                    </div>
+
+                    <span class="student-status-badge status-{{ task.status }}">
+                        {{ task.status.replace('_', ' ')|title }}
+                    </span>
+                </div>
+
+                <div class="student-internship-meta">
+                    <span>Priority: {{ task.priority|title }}</span>
+                    <span>Due: {{ task.due_date.strftime('%d %b %Y') }}</span>
+                    <span>
+                        {% if task.due_date < today and task.status != 'completed' %}
+                            Deadline passed
+                        {% else %}
+                            Deadline information
+                        {% endif %}
+                    </span>
+                </div>
+
+                <div class="student-task-description-full">
+                    <h3>Assignment Description</h3>
+                    <p>{{ task.description }}</p>
+                </div>
+
+                {% if task.submitted_at %}
+                <div class="student-submission-info">
+                    <h3>Previous Submission</h3>
+                    <p>
+                        Submitted on:
+                        {{ task.submitted_at.strftime('%d %b %Y, %I:%M %p') }}
+                    </p>
+
+                    {% if task.submission_file_name %}
+                    <p>
+                        Attachment:
+                        {{ task.submission_file_name }}
+                    </p>
+                    <a href="/student/tasks/{{ task.id }}/download">
+                        Download submitted file
+                    </a>
+                    {% endif %}
+
+                    {% if task.submission_text %}
+                    <div>
+                        <h4>Your Written Response</h4>
+                        <p>{{ task.submission_text }}</p>
+                    </div>
+                    {% endif %}
+                </div>
+                {% endif %}
+
+                {% if task.status != 'completed' %}
+
+                <div class="student-task-submission">
+                    <h3>
+                        {% if task.status == 'submitted' %}
+                            Update Your Submission
+                        {% else %}
+                            Submit Your Work
+                        {% endif %}
+                    </h3>
+
+                    <p>You can submit a written response, an attachment, or both.</p>
+
+                    <form
+                        action="/student/tasks/{{ task.id }}/submit"
+                        method="POST"
+                        enctype="multipart/form-data"
+                    >
+
+                        <div class="student-form-group">
+                            <label for="submission_text">Your Response</label>
+                            <textarea
+                                id="submission_text"
+                                name="submission_text"
+                                rows="7"
+                                placeholder="Describe your completed work..."
+                            >{{ task.submission_text or '' }}</textarea>
+                        </div>
+
+                        <div class="student-form-group">
+                            <label for="submission_file">Attach Your Work</label>
+                            <input
+                                type="file"
+                                id="submission_file"
+                                name="submission_file"
+                                accept=".pdf,.docx,.zip,.txt"
+                            >
+                            <small>
+                                Accepted formats: PDF, DOCX, ZIP and TXT.
+                                Maximum size: 15 MB.
+                            </small>
+                        </div>
+
+                        <button type="submit" class="student-primary-button">
+                            {% if task.status == 'submitted' %}
+                                Update Submission
+                            {% else %}
+                                Submit Task
+                            {% endif %}
+                        </button>
+
+                    </form>
+                </div>
+
+                {% else %}
+
+                <div class="student-alert">
+                    This task has been marked as completed by your mentor.
+                </div>
+
+                {% endif %}
+
+            </div>
+
+        </section>
+
+    </main>
+</div>
+</body>
+</html>

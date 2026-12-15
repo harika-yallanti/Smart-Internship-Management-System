@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>InternBridge | Task Management</title>
+    <link rel="stylesheet" href="/static/css/dashboard.css">
+    <link rel="stylesheet" href="/static/css/mentor.css">
+</head>
+<body>
+<div class="dashboard-layout">
+    <aside class="sidebar">
+        <div class="brand">
+            <div class="brand-icon">IB</div>
+            <span>InternBridge</span>
+        </div>
+
+        <div class="sidebar-label">MENTOR WORKSPACE</div>
+
+        <a href="/mentor/dashboard" class="nav-link">
+                <span class="nav-icon">▦</span> Dashboard
+            </a>
+            <a href="/mentor/students" class="nav-link">
+                <span class="nav-icon">♙</span> Assigned Students
+            </a>
+            <a href="/mentor/tasks" class="nav-link active">
+                <span class="nav-icon">✓</span> Task Management
+            </a>
+            <a href="/mentor/attendance" class="nav-link">
+                <span class="nav-icon">◷</span> Attendance
+            </a>
+            <a href="/mentor/reports" class="nav-link">📝 Daily Work Reports</a>
+            <a href="/mentor/analytics" class="nav-link">
+                <span class="nav-icon">▤</span> Analytics
+            </a>
+        </nav>
+
+        <div class="sidebar-bottom">
+            <div class="admin-profile">
+                <div class="avatar">{{ user.full_name[0]|upper }}</div>
+                <div>
+                    <strong>{{ user.full_name }}</strong>
+                    <span>Mentor Account</span>
+                </div>
+            </div>
+
+            <form action="/logout" method="POST">
+                <button type="submit" class="logout-button">↪ Sign out</button>
+            </form>
+        </div>
+    </aside>
+
+    <main class="main-content">
+        <header class="topbar">
+            <div>
+                <span class="topbar-label">MENTOR WORKSPACE</span>
+                <h1>Task Management</h1>
+            </div>
+            <div class="topbar-user">{{ user.full_name }}</div>
+        </header>
+
+        <section class="welcome-section">
+            <div>
+                <p class="welcome-label">TASK MANAGEMENT</p>
+                <h2>Manage Student Tasks</h2>
+                <p>Create assignments, set deadlines and monitor student progress.</p>
+            </div>
+            <a href="/mentor/tasks/new" class="task-primary-button">+ Create New Task</a>
+        </section>
+
+        {% if success == 'created' %}
+        <div class="task-alert task-alert-success">
+            Task created and assigned successfully.
+        </div>
+        {% endif %}
+
+        <section class="summary-grid">
+            <div class="summary-card">
+                <span class="summary-title">Total Tasks</span>
+                <h2>{{ tasks|length }}</h2>
+                <p>Tasks created by you</p>
+            </div>
+            <div class="summary-card">
+                <span class="summary-title">Assigned</span>
+                <h2>{{ tasks|selectattr('status', 'equalto', 'assigned')|list|length }}</h2>
+                <p>Waiting to be started</p>
+            </div>
+            <div class="summary-card">
+                <span class="summary-title">In Progress</span>
+                <h2>{{ tasks|selectattr('status', 'equalto', 'in_progress')|list|length }}</h2>
+                <p>Currently being worked on</p>
+            </div>
+            <div class="summary-card">
+                <span class="summary-title">Completed</span>
+                <h2>{{ tasks|selectattr('status', 'equalto', 'completed')|list|length }}</h2>
+                <p>Completed tasks</p>
+            </div>
+        </section>
+
+        <section class="content-section">
+            <div class="section-heading">
+                <div>
+                    <h2>All Tasks</h2>
+                    <p>Tasks assigned to students under your mentorship.</p>
+                </div>
+            </div>
+
+            {% if tasks %}
+            <div class="mentor-task-list">
+                {% for task in tasks %}
+                <article class="mentor-task-card">
+                    <div class="mentor-task-header">
+                        <div>
+                            <h3>{{ task.title }}</h3>
+                            <p>{{ task.description }}</p>
+                        </div>
+                        <span class="task-status status-{{ task.status }}">
+                            {{ task.status.replace('_', ' ')|title }}
+                        </span>
+                    </div>
+
+                    <div class="mentor-task-details">
+                        <div>
+                            <span>Assigned Student</span>
+                            <strong>{{ task.application.student.user.full_name }}</strong>
+                        </div>
+                        <div>
+                            <span>Internship</span>
+                            <strong>{{ task.application.internship.title }}</strong>
+                        </div>
+                        <div>
+                            <span>Priority</span>
+                            <strong class="task-priority priority-{{ task.priority }}">
+                                {{ task.priority|title }}
+                            </strong>
+                        </div>
+                        <div>
+                            <span>Due Date</span>
+                            <strong>{{ task.due_date.strftime('%d %b %Y') }}</strong>
+                        </div>
+                    </div>
+
+                    <div class="mentor-task-footer">
+    <span>Task #{{ task.id }}</span>
+    <span>Created {{ task.created_at.strftime('%d %b %Y') if task.created_at else '' }}</span>
+</div>
+
+<div class="mentor-task-actions">
+    <a href="/mentor/tasks/{{ task.id }}" class="task-primary-button">
+        {% if task.status in ['submitted', 'completed'] %}
+            Review Submission
+        {% else %}
+            View Task
+        {% endif %}
+    </a>
+</div>
+                </article>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="empty-state">
+                <h3>No tasks created yet</h3>
+                <p>Create your first task and assign it to one of your students.</p>
+                <a href="/mentor/tasks/new" class="task-primary-button">Create Your First Task</a>
+            </div>
+            {% endif %}
+        </section>
+
+        <footer class="dashboard-footer">
+            InternBridge - Smart Internship Management System
+        </footer>
+    </main>
+</div>
+</body>
+</html>

@@ -1,0 +1,168 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>InternBridge | Review Daily Report</title>
+    <link rel="stylesheet" href="/static/css/dashboard.css">
+    <link rel="stylesheet" href="/static/css/mentor.css">
+</head>
+<body>
+<div class="dashboard-layout">
+    <aside class="sidebar">
+        <div class="brand">
+            <div class="brand-icon">IB</div>
+            <span>InternBridge</span>
+        </div>
+
+        <div class="sidebar-label">MENTOR WORKSPACE</div>
+
+        <nav class="sidebar-nav">
+            <a href="/mentor/dashboard" class="nav-link">Dashboard</a>
+            <a href="/mentor/students" class="nav-link">Assigned Students</a>
+            <a href="/mentor/tasks" class="nav-link">Task Management</a>
+            <a href="/mentor/attendance" class="nav-link">Attendance</a>
+            <a href="/mentor/reports" class="nav-link active">📝 Daily Work Reports</a>
+            <a href="/mentor/analytics" class="nav-link">Analytics</a>
+        </nav>
+
+        <div class="sidebar-bottom">
+            <div class="admin-profile">
+                <div class="avatar">{{ user.full_name[0]|upper }}</div>
+                <div>
+                    <strong>{{ user.full_name }}</strong>
+                    <span>Mentor Account</span>
+                </div>
+            </div>
+            <form action="/logout" method="POST">
+                <button type="submit" class="logout-button">↪ Sign out</button>
+            </form>
+        </div>
+    </aside>
+
+    <main class="main-content">
+        <header class="topbar">
+            <div>
+                <p class="breadcrumb">Mentor Workspace / Daily Work Reports / Review</p>
+                <h2>Review Daily Report</h2>
+            </div>
+            <span class="status-badge status-active">Account active</span>
+        </header>
+
+        <section class="mentor-report-review-page">
+            <a href="/mentor/reports" class="mentor-report-back-link">Back to Daily Reports</a>
+
+            {% if error == 'feedback_required' %}
+            <div class="mentor-report-alert error">Please provide feedback when requesting a revision.</div>
+            {% elif error == 'invalid_status' %}
+            <div class="mentor-report-alert error">Please select a valid review status.</div>
+            {% elif error == 'already_reviewed' %}
+            <div class="mentor-report-alert error">This report has already been reviewed.</div>
+            {% endif %}
+
+            {% if success == 'reviewed' %}
+            <div class="mentor-report-alert success">Your review has been submitted successfully.</div>
+            {% endif %}
+
+            <section class="mentor-report-detail-card">
+                <div class="mentor-report-detail-header">
+                    <div>
+                        <span class="mentor-report-date">{{ report.report_date.strftime('%d %B %Y') }}</span>
+                        <h1>{{ report.application.student.user.full_name if report.application.student.user else 'Student' }}</h1>
+                        <p>{{ report.application.internship.title }}</p>
+                    </div>
+                    <span class="mentor-report-status report-status-{{ report.status }}">
+                        {% if report.status == 'needs_revision' %}
+                            Needs Revision
+                        {% else %}
+                            {{ report.status|replace('_', ' ')|title }}
+                        {% endif %}
+                    </span>
+                </div>
+
+                <div class="mentor-report-detail-meta">
+                    <div>
+                        <span>Submitted</span>
+                        <strong>{{ report.submitted_at|india_time }}</strong>
+                    </div>
+                    <div>
+                        <span>Last Updated</span>
+                        <strong>{{ report.updated_at|india_time }}</strong>
+                    </div>
+                    {% if report.reviewed_at %}
+                    <div>
+                        <span>Reviewed</span>
+                        <strong>{{ report.reviewed_at|india_time }}</strong>
+                    </div>
+                    {% endif %}
+                </div>
+
+                <div class="mentor-report-detail-content">
+                    <section>
+                        <h3>Work Summary</h3>
+                        <p>{{ report.work_summary }}</p>
+                    </section>
+
+                    <section>
+                        <h3>Tasks Completed</h3>
+                        <p>{{ report.tasks_completed }}</p>
+                    </section>
+
+                    <section>
+                        <h3>Challenges Faced</h3>
+                        <p>{{ report.challenges or 'No challenges reported.' }}</p>
+                    </section>
+
+                    <section>
+                        <h3>Next Day Plan</h3>
+                        <p>{{ report.next_day_plan or 'No next-day plan provided.' }}</p>
+                    </section>
+                </div>
+
+                {% if report.mentor_feedback %}
+                <div class="mentor-report-existing-feedback">
+                    <h3>Previous Mentor Feedback</h3>
+                    <p>{{ report.mentor_feedback }}</p>
+                </div>
+                {% endif %}
+            </section>
+
+            {% if report.status == 'submitted' %}
+            <section class="mentor-report-review-form-card">
+                <div>
+                    <h2>Submit Your Review</h2>
+                    <p>Provide feedback to help the student improve their daily work.</p>
+                </div>
+
+                <form method="POST" action="/mentor/reports/{{ report.id }}/review" class="mentor-report-review-form">
+                    <div class="mentor-report-form-field">
+                        <label for="status">Review Decision</label>
+                        <select name="status" id="status" required>
+                            <option value="reviewed">Mark as Reviewed</option>
+                            <option value="needs_revision">Request Revision</option>
+                        </select>
+                    </div>
+
+                    <div class="mentor-report-form-field">
+                        <label for="mentor_feedback">Feedback <span id="feedback-required-label">(required for revision)</span></label>
+                        <textarea name="mentor_feedback" id="mentor_feedback" rows="6" placeholder="Share your feedback, suggestions, or corrections..."></textarea>
+                    </div>
+
+                    <div class="mentor-report-review-actions">
+                        <a href="/mentor/reports" class="mentor-report-cancel-button">Cancel</a>
+                        <button type="submit" class="mentor-report-submit-button">Submit Review</button>
+                    </div>
+                </form>
+            </section>
+            {% else %}
+            <section class="mentor-report-locked-notice">
+                <h3>Review Completed</h3>
+                <p>This report has already been reviewed. The review decision cannot be changed.</p>
+            </section>
+            {% endif %}
+        </section>
+    </main>
+</div>
+</body>
+</html>

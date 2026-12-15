@@ -1,3 +1,7 @@
+from datetime import date, datetime, timezone
+from zoneinfo import ZoneInfo
+from app.services.time_service import get_utc_now, format_india_time
+from decimal import Decimal
 from io import BytesIO
 from pathlib import Path
 from uuid import uuid4
@@ -9,7 +13,7 @@ from fastapi import UploadFile, File
 from fastapi.responses import FileResponse
 
 from app.config import settings
-from datetime import date
+import zipfile
 
 from fastapi import APIRouter, Depends, Form, Request
 from fastapi.responses import RedirectResponse
@@ -23,7 +27,10 @@ from app.models import (
     CompanyProfile,
     Internship,
     InternshipApplication,
-    Resume
+    Resume,
+    Task,
+    Attendance,
+    DailyWorkReport
 )
 from app.services.ai_resume_service import analyze_resume
 from app.services.skill_match_service import analyze_resume_skill_match
@@ -74,6 +81,14 @@ def normalize_skills(value):
         for item in items
         if item and str(item).strip()
     }
+
+INDIA_TIMEZONE = ZoneInfo("Asia/Kolkata")
+
+
+def get_india_now():
+    return datetime.now(timezone.utc).astimezone(INDIA_TIMEZONE)
+
+templates.env.filters["india_time"] = format_india_time
 
 @router.get("/internships")
 def student_internships(
@@ -745,4 +760,750 @@ def student_resume_analysis(
             "resume": resume,
             "analysis": resume.analysis_result
         }
+    )
+
+
+def get_student_task(task_id: int, student_id: int, db: Session):
+    return (
+        db.query(Task)
+        .join(InternshipApplication, Task.application_id == InternshipApplication.id)
+        .filter(
+            Task.id == task_id,
+            InternshipApplication.student_id == student_id
+        )
+        .first()
+    )
+
+
+@router.get("/tasks")
+def student_tasks(
+    request: Request,
+    db: Session = Depends(get_db)
+):
+    access = get_student_access(request, db)
+
+    if isinstance(access, RedirectResponse):
+        return access
+
+    user, student = access
+
+    tasks = (
+        db.query(Task)
+        .join(InternshipApplication, Task.application_id == InternshipApplication.id)
+        .filter(InternshipApplication.student_id == student.id)
+        .order_by(Task.due_date.asc(), Task.created_at.desc())
+        .all()
+    )
+
+    return templates.TemplateResponse(
+        request=request,
+        name="student_tasks.html",
+        context={
+            "request": request,
+            "user": user,
+            "student": student,
+            "tasks": tasks
+        }
+    )
+
+
+@router.get("/tasks/{task_id}")
+def student_task_details(
+    task_id: int,
+    request: Request,
+    db: Session = Depends(get_db)
+):
+    access = get_student_access(request, db)
+
+    if isinstance(access, RedirectResponse):
+        return access
+
+    user, student = access
+
+    task = get_student_task(task_id, student.id, db)
+
+    if not task:
+        return RedirectResponse(
+            url="/student/tasks?error=not_found",
+            status_code=303
+        )
+
+    return templates.TemplateResponse(
+        request=request,
+        name="student_task_details.html",
+        context={
+            "request": request,
+            "user": user,
+            "student": student,
+            "task": task,
+            "today": date.today()
+        }
+    )
+
+
+@router.post("/tasks/{task_id}/submit")
+def submit_student_task(
+    task_id: int,
+    request: Request,
+    submission_text: str = Form(""),
+    submission_file: UploadFile = File(None),
+    db: Session = Depends(get_db)
+):
+    access = get_student_access(request, db)
+
+    if isinstance(access, RedirectResponse):
+        return access
+
+    user, student = access
+
+    task = get_student_task(task_id, student.id, db)
+
+    if not task:
+        return RedirectResponse(
+            url="/student/tasks?error=not_found",
+            status_code=303
+        )
+
+    if task.status == "completed":
+        return RedirectResponse(
+            url=f"/student/tasks/{task.id}?error=locked",
+            status_code=303
+        )
+
+    submission_text = submission_text.strip()
+
+    new_file_path = None
+    old_file_path = None
+    original_file_name = None
+    file_size = None
+
+    if submission_file and submission_file.filename:
+        original_file_name = (
+            submission_file.filename.replace("\\", "/").split("/")[-1]
+        )
+
+        extension = Path(original_file_name).suffix.lower()
+
+        if extension not in {".pdf", ".docx", ".zip", ".txt"}:
+            return RedirectResponse(
+                url=f"/student/tasks/{task.id}?error=invalid_file",
+                status_code=303
+            )
+
+        file_data = submission_file.file.read(
+            settings.MAX_UPLOAD_SIZE + 1
+        )
+
+        if not file_data:
+            return RedirectResponse(
+                url=f"/student/tasks/{task.id}?error=empty_file",
+                status_code=303
+            )
+
+        if len(file_data) > settings.MAX_UPLOAD_SIZE:
+            return RedirectResponse(
+                url=f"/student/tasks/{task.id}?error=file_too_large",
+                status_code=303
+            )
+
+        valid_file = False
+
+        if extension == ".pdf":
+            valid_file = file_data.startswith(b"%PDF-")
+
+        elif extension == ".txt":
+            try:
+                file_data.decode("utf-8")
+                valid_file = True
+            except UnicodeDecodeError:
+                valid_file = False
+
+        elif extension == ".zip":
+            valid_file = zipfile.is_zipfile(BytesIO(file_data))
+
+        elif extension == ".docx":
+            if zipfile.is_zipfile(BytesIO(file_data)):
+                with zipfile.ZipFile(BytesIO(file_data)) as archive:
+                    names = archive.namelist()
+                    valid_file = (
+                        "[Content_Types].xml" in names
+                        and "word/document.xml" in names
+                    )
+
+        if not valid_file:
+            return RedirectResponse(
+                url=f"/student/tasks/{task.id}?error=invalid_file",
+                status_code=303
+            )
+
+        upload_directory = (
+            settings.UPLOAD_DIR / "task_submissions" / str(student.id)
+        )
+        upload_directory.mkdir(parents=True, exist_ok=True)
+
+        stored_name = f"{uuid4().hex}{extension}"
+        new_file_path = upload_directory / stored_name
+
+        new_file_path.write_bytes(file_data)
+        file_size = len(file_data)
+
+    existing_file = bool(task.submission_file_path)
+
+    if not submission_text and not new_file_path and not existing_file:
+        return RedirectResponse(
+            url=f"/student/tasks/{task.id}?error=empty_submission",
+            status_code=303
+        )
+
+    if new_file_path and task.submission_file_path:
+        old_file_path = Path(task.submission_file_path)
+
+    try:
+        if submission_text:
+            task.submission_text = submission_text
+
+        if new_file_path:
+            task.submission_file_name = original_file_name
+            task.submission_file_path = str(new_file_path.resolve())
+            task.submission_file_size = file_size
+
+        task.status = "submitted"
+        task.submitted_at = get_utc_now()
+
+        db.commit()
+
+    except Exception:
+        db.rollback()
+
+        if new_file_path and new_file_path.is_file():
+            new_file_path.unlink()
+
+        raise
+
+    if old_file_path and old_file_path.is_file():
+        old_file_path.unlink()
+
+    return RedirectResponse(
+        url=f"/student/tasks/{task.id}?submitted=1",
+        status_code=303
+    )
+
+
+@router.get("/tasks/{task_id}/download")
+def download_student_task_submission(
+    task_id: int,
+    request: Request,
+    db: Session = Depends(get_db)
+):
+    access = get_student_access(request, db)
+
+    if isinstance(access, RedirectResponse):
+        return access
+
+    user, student = access
+
+    task = get_student_task(task_id, student.id, db)
+
+    if not task or not task.submission_file_path:
+        return RedirectResponse(
+            url=f"/student/tasks/{task_id}?error=file_not_found",
+            status_code=303
+        )
+
+    student_directory = (
+        settings.UPLOAD_DIR / "task_submissions" / str(student.id)
+    ).resolve()
+
+    file_path = Path(task.submission_file_path).resolve()
+
+    if not file_path.is_relative_to(student_directory) or not file_path.is_file():
+        return RedirectResponse(
+            url=f"/student/tasks/{task_id}?error=invalid_path",
+            status_code=303
+        )
+
+    return FileResponse(
+        path=file_path,
+        filename=task.submission_file_name
+    )
+
+
+@router.get("/reports")
+def student_daily_reports(
+    request: Request,
+    db: Session = Depends(get_db)
+):
+    access = get_student_access(request, db)
+
+    if isinstance(access, RedirectResponse):
+        return access
+
+    user, student = access
+
+    reports = (
+        db.query(DailyWorkReport)
+        .join(
+            InternshipApplication,
+            DailyWorkReport.application_id == InternshipApplication.id
+        )
+        .filter(InternshipApplication.student_id == student.id)
+        .order_by(
+            DailyWorkReport.report_date.desc(),
+            DailyWorkReport.submitted_at.desc()
+        )
+        .all()
+    )
+
+    return templates.TemplateResponse(
+        request=request,
+        name="student_daily_reports.html",
+        context={
+            "request": request,
+            "user": user,
+            "student": student,
+            "reports": reports
+        }
+    )
+
+
+@router.get("/reports/new")
+def new_student_daily_report(
+    request: Request,
+    db: Session = Depends(get_db)
+):
+    access = get_student_access(request, db)
+
+    if isinstance(access, RedirectResponse):
+        return access
+
+    user, student = access
+
+    applications = (
+        db.query(InternshipApplication)
+        .filter(
+            InternshipApplication.student_id == student.id,
+            InternshipApplication.status == "selected"
+        )
+        .order_by(InternshipApplication.applied_at.desc())
+        .all()
+    )
+
+    return templates.TemplateResponse(
+        request=request,
+        name="student_daily_report_form.html",
+        context={
+            "request": request,
+            "user": user,
+            "student": student,
+            "applications": applications,
+            "report": None,
+            "today": get_india_now().date().isoformat(),
+            "error": request.query_params.get("error")
+        }
+    )
+
+
+@router.post("/reports/new")
+def create_student_daily_report(
+    request: Request,
+    application_id: int = Form(...),
+    report_date: date = Form(...),
+    work_summary: str = Form(...),
+    tasks_completed: str = Form(...),
+    challenges: str = Form(""),
+    next_day_plan: str = Form(""),
+    db: Session = Depends(get_db)
+):
+    access = get_student_access(request, db)
+
+    if isinstance(access, RedirectResponse):
+        return access
+
+    user, student = access
+
+    application = db.query(InternshipApplication).filter(
+        InternshipApplication.id == application_id,
+        InternshipApplication.student_id == student.id,
+        InternshipApplication.status == "selected"
+    ).first()
+
+    if not application:
+        return RedirectResponse(
+            "/student/reports/new?error=invalid_application",
+            status_code=303
+        )
+
+    if report_date > get_india_now().date():
+        return RedirectResponse(
+            "/student/reports/new?error=future_date",
+            status_code=303
+        )
+
+    work_summary = work_summary.strip()
+    tasks_completed = tasks_completed.strip()
+    challenges = challenges.strip()
+    next_day_plan = next_day_plan.strip()
+
+    if not work_summary or not tasks_completed:
+        return RedirectResponse(
+            "/student/reports/new?error=required_fields",
+            status_code=303
+        )
+
+    existing_report = db.query(DailyWorkReport).filter(
+        DailyWorkReport.application_id == application_id,
+        DailyWorkReport.report_date == report_date
+    ).first()
+
+    if existing_report:
+        return RedirectResponse(
+            "/student/reports/new?error=duplicate",
+            status_code=303
+        )
+
+    report = DailyWorkReport(
+        application_id=application_id,
+        report_date=report_date,
+        work_summary=work_summary,
+        tasks_completed=tasks_completed,
+        challenges=challenges or None,
+        next_day_plan=next_day_plan or None,
+        status="submitted"
+    )
+
+    try:
+        db.add(report)
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
+
+    return RedirectResponse(
+        "/student/reports?success=submitted",
+        status_code=303
+    )
+
+
+@router.get("/reports/{report_id}/edit")
+def edit_student_daily_report(
+    report_id: int,
+    request: Request,
+    db: Session = Depends(get_db)
+):
+    access = get_student_access(request, db)
+
+    if isinstance(access, RedirectResponse):
+        return access
+
+    user, student = access
+
+    report = (
+        db.query(DailyWorkReport)
+        .join(
+            InternshipApplication,
+            DailyWorkReport.application_id == InternshipApplication.id
+        )
+        .filter(
+            DailyWorkReport.id == report_id,
+            InternshipApplication.student_id == student.id
+        )
+        .first()
+    )
+
+    if not report:
+        return RedirectResponse(
+            "/student/reports?error=not_found",
+            status_code=303
+        )
+
+    if report.status != "needs_revision":
+        return RedirectResponse(
+            "/student/reports?error=not_editable",
+            status_code=303
+        )
+
+    return templates.TemplateResponse(
+        request=request,
+        name="student_daily_report_form.html",
+        context={
+            "request": request,
+            "user": user,
+            "student": student,
+            "applications": [],
+            "report": report,
+            "today": get_india_now().date().isoformat(),
+            "error": request.query_params.get("error")
+        }
+    )
+
+
+@router.post("/reports/{report_id}/edit")
+def update_student_daily_report(
+    report_id: int,
+    request: Request,
+    work_summary: str = Form(...),
+    tasks_completed: str = Form(...),
+    challenges: str = Form(""),
+    next_day_plan: str = Form(""),
+    db: Session = Depends(get_db)
+):
+    access = get_student_access(request, db)
+
+    if isinstance(access, RedirectResponse):
+        return access
+
+    user, student = access
+
+    report = (
+        db.query(DailyWorkReport)
+        .join(
+            InternshipApplication,
+            DailyWorkReport.application_id == InternshipApplication.id
+        )
+        .filter(
+            DailyWorkReport.id == report_id,
+            InternshipApplication.student_id == student.id
+        )
+        .first()
+    )
+
+    if not report:
+        return RedirectResponse(
+            "/student/reports?error=not_found",
+            status_code=303
+        )
+
+    if report.status != "needs_revision":
+        return RedirectResponse(
+            "/student/reports?error=not_editable",
+            status_code=303
+        )
+
+    work_summary = work_summary.strip()
+    tasks_completed = tasks_completed.strip()
+
+    if not work_summary or not tasks_completed:
+        return RedirectResponse(
+            f"/student/reports/{report.id}/edit?error=required_fields",
+            status_code=303
+        )
+
+    report.work_summary = work_summary
+    report.tasks_completed = tasks_completed
+    report.challenges = challenges.strip() or None
+    report.next_day_plan = next_day_plan.strip() or None
+    report.status = "submitted"
+    report.mentor_feedback = None
+    report.reviewed_at = None
+    report.submitted_at = get_utc_now()
+
+    db.commit()
+
+    return RedirectResponse(
+        "/student/reports?success=resubmitted",
+        status_code=303
+    )
+
+
+@router.get("/attendance")
+def student_attendance(
+    request: Request,
+    db: Session = Depends(get_db)
+):
+    access = get_student_access(request, db)
+
+    if isinstance(access, RedirectResponse):
+        return access
+
+    user, student = access
+    today = get_india_now().date()
+
+    applications = (
+        db.query(InternshipApplication)
+        .filter(
+            InternshipApplication.student_id == student.id,
+            InternshipApplication.status == "selected"
+        )
+        .all()
+    )
+
+    application_ids = [application.id for application in applications]
+
+    attendance_records = []
+
+    if application_ids:
+        attendance_records = (
+            db.query(Attendance)
+            .filter(Attendance.application_id.in_(application_ids))
+            .order_by(
+                Attendance.attendance_date.desc(),
+                Attendance.created_at.desc()
+            )
+            .all()
+        )
+
+    attendance_by_application = {}
+
+    for record in attendance_records:
+        attendance_by_application.setdefault(
+            record.application_id, []
+        ).append(record)
+
+    today_records = {
+        record.application_id: record
+        for record in attendance_records
+        if record.attendance_date == today
+    }
+
+    return templates.TemplateResponse(
+        request=request,
+        name="student_attendance.html",
+        context={
+            "request": request,
+            "user": user,
+            "student": student,
+            "applications": applications,
+            "attendance_records": attendance_records,
+            "attendance_by_application": attendance_by_application,
+            "today_records": today_records,
+            "today": today
+        }
+    )
+
+
+@router.post("/attendance/{application_id}/check-in")
+def student_attendance_check_in(
+    application_id: int,
+    request: Request,
+    db: Session = Depends(get_db)
+):
+    access = get_student_access(request, db)
+
+    if isinstance(access, RedirectResponse):
+        return access
+
+    user, student = access
+
+    application = db.query(InternshipApplication).filter(
+        InternshipApplication.id == application_id,
+        InternshipApplication.student_id == student.id,
+        InternshipApplication.status == "selected"
+    ).first()
+
+    if not application:
+        return RedirectResponse(
+            url="/student/attendance?error=not_eligible",
+            status_code=303
+        )
+
+    now = get_india_now()
+    today = now.date()
+
+    existing = db.query(Attendance).filter(
+        Attendance.application_id == application.id,
+        Attendance.attendance_date == today
+    ).first()
+
+    if existing:
+        return RedirectResponse(
+            url="/student/attendance?error=already_checked_in",
+            status_code=303
+        )
+
+    attendance = Attendance(
+        application_id=application.id,
+        attendance_date=today,
+        check_in=get_utc_now(),
+        status="present",
+        working_hours=Decimal("0.00")
+    )
+
+    try:
+        db.add(attendance)
+        db.commit()
+    except Exception:
+        db.rollback()
+        return RedirectResponse(
+            url="/student/attendance?error=attendance_failed",
+            status_code=303
+        )
+
+    return RedirectResponse(
+        url="/student/attendance?success=checked_in",
+        status_code=303
+    )
+
+
+@router.post("/attendance/{application_id}/check-out")
+def student_attendance_check_out(
+    application_id: int,
+    request: Request,
+    db: Session = Depends(get_db)
+):
+    access = get_student_access(request, db)
+
+    if isinstance(access, RedirectResponse):
+        return access
+
+    user, student = access
+
+    application = db.query(InternshipApplication).filter(
+        InternshipApplication.id == application_id,
+        InternshipApplication.student_id == student.id,
+        InternshipApplication.status == "selected"
+    ).first()
+
+    if not application:
+        return RedirectResponse(
+            url="/student/attendance?error=not_eligible",
+            status_code=303
+        )
+
+    today = get_india_now().date()
+
+    attendance = db.query(Attendance).filter(
+        Attendance.application_id == application.id,
+        Attendance.attendance_date == today
+    ).first()
+
+    if not attendance or not attendance.check_in:
+        return RedirectResponse(
+            url="/student/attendance?error=check_in_required",
+            status_code=303
+        )
+
+    if attendance.check_out:
+        return RedirectResponse(
+            url="/student/attendance?error=already_checked_out",
+            status_code=303
+        )
+
+    check_out_time = get_utc_now()
+    elapsed_seconds = (
+        check_out_time - attendance.check_in
+    ).total_seconds()
+
+    if elapsed_seconds <= 0:
+        return RedirectResponse(
+            url="/student/attendance?error=invalid_time",
+            status_code=303
+        )
+
+    attendance.check_out = check_out_time
+    attendance.working_hours = Decimal(
+        str(round(elapsed_seconds / 3600, 2))
+    )
+
+    try:
+        db.commit()
+    except Exception:
+        db.rollback()
+        return RedirectResponse(
+            url="/student/attendance?error=attendance_failed",
+            status_code=303
+        )
+
+    return RedirectResponse(
+        url="/student/attendance?success=checked_out",
+        status_code=303
     )

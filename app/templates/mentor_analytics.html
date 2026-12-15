@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>InternBridge | Mentor Analytics</title>
+    <link rel="stylesheet" href="/static/css/dashboard.css">
+    <link rel="stylesheet" href="/static/css/mentor.css">
+</head>
+<body>
+<div class="dashboard-layout">
+
+    <aside class="sidebar">
+        <div class="brand">
+            <div class="brand-icon">IB</div>
+            <span>InternBridge</span>
+        </div>
+
+        <div class="sidebar-label">MENTOR WORKSPACE</div>
+
+        <nav class="sidebar-nav">
+            <a href="/mentor/dashboard" class="nav-link">
+                <span class="nav-icon">▦</span> Dashboard
+            </a>
+            <a href="/mentor/students" class="nav-link">
+                <span class="nav-icon">♙</span> Assigned Students
+            </a>
+            <a href="/mentor/tasks" class="nav-link">
+                <span class="nav-icon">✓</span> Task Management
+            </a>
+            <a href="/mentor/attendance" class="nav-link">
+                <span class="nav-icon">◷</span> Attendance
+            </a>
+            <a href="/mentor/reports" class="nav-link">📝 Daily Work Reports</a>
+            <a href="/mentor/analytics" class="nav-link active">
+                <span class="nav-icon">▤</span> Analytics
+            </a>
+        </nav>
+
+        <div class="sidebar-bottom">
+            <div class="admin-profile">
+                <div class="avatar">{{ user.full_name[0]|upper }}</div>
+                <div>
+                    <strong>{{ user.full_name }}</strong>
+                    <span>Mentor Account</span>
+                </div>
+            </div>
+
+            <form action="/logout" method="POST">
+                <button type="submit" class="logout-button">
+                    ↪ Sign out
+                </button>
+            </form>
+        </div>
+    </aside>
+
+    <main class="main-content">
+        <header class="topbar">
+            <div>
+                <span class="topbar-label">MENTOR WORKSPACE</span>
+                <h1>Performance Analytics</h1>
+            </div>
+            <div class="topbar-user">{{ user.full_name }}</div>
+        </header>
+
+        <section class="welcome-section">
+            <div>
+                <p class="welcome-label">MENTOR INSIGHTS</p>
+                <h2>Performance Overview</h2>
+                <p>Monitor task completion, student submissions and overall progress.</p>
+            </div>
+        </section>
+
+        <section class="summary-grid">
+            <div class="summary-card">
+                <span class="summary-title">Total Tasks</span>
+                <h2>{{ analytics.total_tasks }}</h2>
+                <p>Tasks assigned to your students</p>
+            </div>
+
+            <div class="summary-card">
+                <span class="summary-title">Completion Rate</span>
+                <h2>{{ analytics.completion_rate }}%</h2>
+                <p>Tasks successfully completed</p>
+            </div>
+
+            <div class="summary-card">
+                <span class="summary-title">Pending Workload</span>
+                <h2>{{ analytics.assigned + analytics.in_progress + analytics.submitted }}</h2>
+                <p>Tasks not yet completed</p>
+            </div>
+
+            <div class="summary-card">
+                <span class="summary-title">Overdue Tasks</span>
+                <h2>{{ analytics.overdue }}</h2>
+                <p>Unfinished tasks past their due date</p>
+            </div>
+        </section>
+
+        <section class="content-section">
+            <div class="section-heading">
+                <div>
+                    <h2>Task Status Distribution</h2>
+                    <p>Current status of all tasks assigned by you.</p>
+                </div>
+            </div>
+
+            {% set total = analytics.total_tasks %}
+
+            <div class="analytics-status-list">
+                {% for status, label in [
+                    ('assigned', 'Assigned'),
+                    ('in_progress', 'In Progress'),
+                    ('submitted', 'Submitted'),
+                    ('completed', 'Completed')
+                ] %}
+                {% set count = analytics.status_distribution[status] %}
+                {% set percentage = (count / total * 100) if total else 0 %}
+
+                <div class="analytics-status-item">
+                    <div class="analytics-status-heading">
+                        <span>{{ label }}</span>
+                        <strong>{{ count }} ({{ percentage|round|int }}%)</strong>
+                    </div>
+                    <div class="analytics-status-track">
+                        <div
+                            class="analytics-status-fill analytics-{{ status }}"
+                            style="width: {{ percentage }}%;"
+                        ></div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </section>
+
+        <section class="content-section">
+            <div class="section-heading">
+                <div>
+                    <h2>Student Submission Performance</h2>
+                    <p>Submission timing compared with assigned task deadlines.</p>
+                </div>
+            </div>
+
+            <div class="summary-grid">
+                <div class="summary-card">
+                    <span class="summary-title">On-Time Submissions</span>
+                    <h2>{{ analytics.on_time }}</h2>
+                    <p>Submitted on or before the due date</p>
+                </div>
+
+                <div class="summary-card">
+                    <span class="summary-title">Late Submissions</span>
+                    <h2>{{ analytics.late }}</h2>
+                    <p>Submitted after the due date</p>
+                </div>
+
+                <div class="summary-card">
+                    <span class="summary-title">On-Time Submission Rate</span>
+                    <h2>{{ analytics.on_time_rate }}%</h2>
+                    <p>Percentage of submitted tasks received on time</p>
+                </div>
+            </div>
+
+            <p class="analytics-note">
+                Submission timing is calculated using the student's submission date
+                and the task due date. It does not measure mentor review time.
+            </p>
+        </section>
+
+
+<section class="content-section">
+    <div class="section-heading">
+        <div>
+            <h2>Student Performance Comparison</h2>
+            <p>Compare task completion and submission performance across your assigned students.</p>
+        </div>
+    </div>
+
+    {% if student_performance %}
+    <div class="mentor-table-wrapper">
+        <table class="mentor-table">
+            <thead>
+                <tr>
+                    <th>Student</th>
+                    <th>Internship</th>
+                    <th>Total Tasks</th>
+                    <th>Completed</th>
+                    <th>Pending</th>
+                    <th>Overdue</th>
+                    <th>On-Time Rate</th>
+                    <th>Completion</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for student in student_performance %}
+                <tr>
+                    <td>
+                        <strong>{{ student.student_name }}</strong>
+                        <br>
+                        <small>{{ student.email }}</small>
+                    </td>
+                    <td>
+                        {% if student.internships %}
+                            {% for internship in student.internships %}
+                                <span>{{ internship }}</span>{% if not loop.last %}<br>{% endif %}
+                            {% endfor %}
+                        {% else %}
+                            â€”
+                        {% endif %}
+                    </td>
+                    <td>{{ student.total_tasks }}</td>
+                    <td>
+                        <span class="analytics-badge completed-badge">
+                            {{ student.completed }}
+                        </span>
+                    </td>
+                    <td>
+                        <span class="analytics-badge pending-badge">
+                            {{ student.pending }}
+                        </span>
+                    </td>
+                    <td>
+                        <span class="analytics-badge overdue-badge">
+                            {{ student.overdue }}
+                        </span>
+                    </td>
+                    <td>{{ student.on_time_rate }}%</td>
+                    <td>
+                        <strong>{{ student.completion_percentage }}%</strong>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <p>No students have been assigned to you yet.</p>
+    </div>
+    {% endif %}
+</section>
+
+    </main>
+</div>
+</body>
+</html>

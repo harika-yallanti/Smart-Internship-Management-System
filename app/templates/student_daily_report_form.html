@@ -1,0 +1,216 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>InternBridge | Daily Work Report</title>
+    <link rel="stylesheet" href="/static/css/dashboard.css">
+    <link rel="stylesheet" href="/static/css/student.css">
+</head>
+<body>
+<div class="dashboard-layout">
+
+    <aside class="sidebar">
+        <div class="brand">
+            <div class="brand-icon">IB</div>
+            <span>InternBridge</span>
+        </div>
+
+        <div class="sidebar-label">STUDENT WORKSPACE</div>
+
+                <nav class="sidebar-nav">
+            <a href="/dashboard" class="nav-link">▦ Dashboard</a>
+            <a href="/student/internships" class="nav-link">▤ Browse Internships</a>
+            <a href="/student/applications" class="nav-link">▣ My Applications</a>
+            <a href="/student/resumes" class="nav-link">📄 My Resumes</a>
+            <a href="/student/tasks" class="nav-link">📋 My Tasks</a>
+            <a href="/student/attendance" class="nav-link">◷ My Attendance</a>
+            <a href="/student/reports" class="nav-link active">📝 Daily Work Reports</a>
+        </nav>
+
+        <div class="sidebar-bottom">
+            <div class="admin-profile">
+                <div class="avatar">
+                    {{ user.full_name[0]|upper }}
+                </div>
+                <div>
+                    <strong>{{ user.full_name }}</strong>
+                    <span>Student</span>
+                </div>
+            </div>
+
+            <form action="/logout" method="POST">
+                <button type="submit" class="logout-button">
+                    ↪ Sign out
+                </button>
+            </form>
+        </div>
+    </aside>
+
+    <main class="main-content">
+
+        <header class="topbar">
+            <div>
+                <span>Student Workspace / Daily Work Reports / {% if report %}Edit{% else %}New{% endif %}</span>
+                <h2>{% if report %}Revise Daily Report{% else %}Submit Daily Report{% endif %}</h2>
+            </div>
+            <div class="account-status">Account active</div>
+        </header>
+
+        <section class="student-welcome">
+            <div>
+                <span class="section-eyebrow">DAILY PROGRESS TRACKER</span>
+                <h1>{% if report %}Update Your Report{% else %}Record Your Work{% endif %}</h1>
+                <p>Provide a clear summary of your internship activities and progress.</p>
+            </div>
+
+            <a href="/student/reports" class="student-secondary-button">
+                Back to Reports
+            </a>
+        </section>
+
+        {% if error %}
+        <div class="student-alert error">
+            {% if error == 'invalid_application' %}
+                Please select a valid active internship.
+            {% elif error == 'future_date' %}
+                You cannot submit a report for a future date.
+            {% elif error == 'duplicate' %}
+                A report already exists for this internship and date.
+            {% elif error == 'required_fields' %}
+                Please complete all required fields.
+            {% else %}
+                Unable to process your report. Please try again.
+            {% endif %}
+        </div>
+        {% endif %}
+
+        {% if report and report.mentor_feedback %}
+        <div class="student-report-feedback">
+            <h3>Mentor Feedback</h3>
+            <p>{{ report.mentor_feedback }}</p>
+        </div>
+        {% endif %}
+
+        <section class="student-section">
+
+            <div class="student-daily-report-form-card">
+
+                <form
+                    action="{% if report %}/student/reports/{{ report.id }}/edit{% else %}/student/reports/new{% endif %}"
+                    method="POST"
+                    class="student-daily-report-form"
+                >
+
+                    {% if report %}
+
+                    <div class="student-form-group">
+                        <label>Internship</label>
+                        <input
+                            type="text"
+                            value="{{ report.application.internship.title }}"
+                            disabled
+                        >
+                    </div>
+
+                    <div class="student-form-group">
+                        <label>Report Date</label>
+                        <input
+                            type="text"
+                            value="{{ report.report_date.strftime('%d %b %Y') }}"
+                            disabled
+                        >
+                    </div>
+
+                    {% else %}
+
+                    <div class="student-form-group">
+                        <label for="application_id">Select Internship <span>*</span></label>
+                        <select id="application_id" name="application_id" required>
+                            <option value="">Choose your internship</option>
+                            {% for application in applications %}
+                            <option value="{{ application.id }}">
+                                {{ application.internship.title }} -
+                                {{ application.internship.company.company_name }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="student-form-group">
+                        <label for="report_date">Report Date <span>*</span></label>
+                        <input
+                            type="date"
+                            id="report_date"
+                            name="report_date"
+                            max="{{ today }}"
+                            value="{{ today }}"
+                            required
+                        >
+                    </div>
+
+                    {% endif %}
+
+                    <div class="student-form-group">
+                        <label for="work_summary">Work Summary <span>*</span></label>
+                        <textarea
+                            id="work_summary"
+                            name="work_summary"
+                            rows="5"
+                            placeholder="Describe the work you performed today..."
+                            required
+                        >{{ report.work_summary if report else '' }}</textarea>
+                    </div>
+
+                    <div class="student-form-group">
+                        <label for="tasks_completed">Tasks Completed <span>*</span></label>
+                        <textarea
+                            id="tasks_completed"
+                            name="tasks_completed"
+                            rows="5"
+                            placeholder="List the tasks, activities, or milestones you completed..."
+                            required
+                        >{{ report.tasks_completed if report else '' }}</textarea>
+                    </div>
+
+                    <div class="student-form-group">
+                        <label for="challenges">Challenges Faced</label>
+                        <textarea
+                            id="challenges"
+                            name="challenges"
+                            rows="4"
+                            placeholder="Mention any difficulties or blockers you encountered..."
+                        >{{ report.challenges if report and report.challenges else '' }}</textarea>
+                    </div>
+
+                    <div class="student-form-group">
+                        <label for="next_day_plan">Next Day Plan</label>
+                        <textarea
+                            id="next_day_plan"
+                            name="next_day_plan"
+                            rows="4"
+                            placeholder="Describe what you plan to work on next..."
+                        >{{ report.next_day_plan if report and report.next_day_plan else '' }}</textarea>
+                    </div>
+
+                    <div class="student-report-form-actions">
+                        <a href="/student/reports" class="student-secondary-button">
+                            Cancel
+                        </a>
+
+                        <button type="submit" class="student-primary-button">
+                            {% if report %}Resubmit Report{% else %}Submit Report{% endif %}
+                        </button>
+                    </div>
+
+                </form>
+
+            </div>
+
+        </section>
+
+    </main>
+</div>
+</body>
+</html>

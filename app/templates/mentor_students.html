@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -20,13 +19,23 @@
     <div class="sidebar-label">MENTOR WORKSPACE</div>
 
     <nav class="sidebar-nav">
-        <a href="/mentor/dashboard" class="nav-link">
-            <span class="nav-icon">▦</span> Dashboard
-        </a>
-        <a href="/mentor/students" class="nav-link active">
-            <span class="nav-icon">♙</span> Assigned Students
-        </a>
-    </nav>
+            <a href="/mentor/dashboard" class="nav-link">
+                <span class="nav-icon">▦</span> Dashboard
+            </a>
+            <a href="/mentor/students" class="nav-link active">
+                <span class="nav-icon">♙</span> Assigned Students
+            </a>
+            <a href="/mentor/tasks" class="nav-link">
+                <span class="nav-icon">✓</span> Task Management
+            </a>
+            <a href="/mentor/attendance" class="nav-link">
+                <span class="nav-icon">◷</span> Attendance
+            </a>
+            <a href="/mentor/reports" class="nav-link">📝 Daily Work Reports</a>
+            <a href="/mentor/analytics" class="nav-link">
+                <span class="nav-icon">▤</span> Analytics
+            </a>
+        </nav>
 
     <div class="sidebar-bottom">
         <div class="admin-profile">
@@ -38,9 +47,7 @@
         </div>
 
         <form action="/logout" method="POST">
-            <button type="submit" class="logout-button">
-                <span>↪</span> Sign out
-            </button>
+            <button type="submit" class="logout-button">↪ Sign out</button>
         </form>
     </div>
 </aside>
@@ -129,6 +136,36 @@
                     </div>
 
                     <div class="student-resume-section">
+
+{% set progress = student_progress.get(application.student.id) %}
+
+<div class="student-task-progress">
+    <div class="student-progress-heading">
+        <div>
+            <span>Overall Task Progress</span>
+            <strong>
+                {{ progress.completion_percentage if progress else 0 }}%
+            </strong>
+        </div>
+        <a href="/mentor/tasks" class="section-link">View Tasks</a>
+    </div>
+
+    <div class="student-progress-track">
+        <div
+            class="student-progress-fill"
+            style="width: {{ progress.completion_percentage if progress else 0 }}%;"
+        ></div>
+    </div>
+
+    <div class="student-progress-stats">
+        <span>Total: {{ progress.total_tasks if progress else 0 }}</span>
+        <span>Completed: {{ progress.completed if progress else 0 }}</span>
+        <span>In Progress: {{ progress.in_progress if progress else 0 }}</span>
+        <span>Submitted: {{ progress.submitted if progress else 0 }}</span>
+        <span>Overdue: {{ progress.overdue if progress else 0 }}</span>
+    </div>
+</div>
+
                         <div>
                             <span>Submitted Resume</span>
                             {% if application.resume %}

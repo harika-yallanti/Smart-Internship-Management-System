@@ -12,13 +12,13 @@ from sqlalchemy import (
     Numeric,
     String,
     Text,
-    UniqueConstraint,
-    func
+    UniqueConstraint
 )
 from sqlalchemy.orm import relationship
 from sqlalchemy.types import JSON
 
 from app.database import Base
+from app.services.time_service import get_utc_now
 
 
 class User(Base):
@@ -53,14 +53,14 @@ class User(Base):
 
     created_at = Column(
         DateTime,
-        server_default=func.now(),
+        default=get_utc_now,
         nullable=False
     )
 
     updated_at = Column(
         DateTime,
-        server_default=func.now(),
-        onupdate=func.now(),
+        default=get_utc_now,
+        onupdate=get_utc_now,
         nullable=False
     )
 
@@ -128,13 +128,13 @@ class StudentProfile(Base):
 
     created_at = Column(
         DateTime,
-        server_default=func.now()
+        default=get_utc_now
     )
 
     updated_at = Column(
         DateTime,
-        server_default=func.now(),
-        onupdate=func.now()
+        default=get_utc_now,
+        onupdate=get_utc_now
     )
 
     user = relationship(
@@ -185,7 +185,7 @@ class CompanyProfile(Base):
 
     created_at = Column(
         DateTime,
-        server_default=func.now()
+        default=get_utc_now
     )
 
     user = relationship(
@@ -231,7 +231,7 @@ class MentorProfile(Base):
 
     created_at = Column(
         DateTime,
-        server_default=func.now()
+        default=get_utc_now
     )
 
     user = relationship(
@@ -274,7 +274,7 @@ class Resume(Base):
 
     uploaded_at = Column(
         DateTime,
-        server_default=func.now()
+        default=get_utc_now
     )
 
     student = relationship(
@@ -336,13 +336,13 @@ class Internship(Base):
 
     created_at = Column(
         DateTime,
-        server_default=func.now()
+        default=get_utc_now
     )
 
     updated_at = Column(
         DateTime,
-        server_default=func.now(),
-        onupdate=func.now()
+        default=get_utc_now,
+        onupdate=get_utc_now
     )
 
     company = relationship(
@@ -404,13 +404,13 @@ class InternshipApplication(Base):
 
     applied_at = Column(
         DateTime,
-        server_default=func.now()
+        default=get_utc_now
     )
 
     updated_at = Column(
         DateTime,
-        server_default=func.now(),
-        onupdate=func.now()
+        default=get_utc_now,
+        onupdate=get_utc_now
     )
 
     student = relationship(
@@ -458,14 +458,14 @@ class MentorAssignment(Base):
 
     assigned_at = Column(
         DateTime,
-        server_default=func.now(),
+        default=get_utc_now,
         nullable=False
     )
 
     updated_at = Column(
         DateTime,
-        server_default=func.now(),
-        onupdate=func.now(),
+        default=get_utc_now,
+        onupdate=get_utc_now,
         nullable=False
     )
 
@@ -524,19 +524,172 @@ class Task(Base):
         nullable=False
     )
 
+    submission_text = Column(
+        Text,
+        nullable=True
+    )
+
+    submission_file_name = Column(
+        String(255),
+        nullable=True
+    )
+
+    submission_file_path = Column(
+        String(500),
+        nullable=True
+    )
+
+    submission_file_size = Column(
+        Integer,
+        nullable=True
+    )
+
+    submitted_at = Column(
+        DateTime,
+        nullable=True
+    )
+
     created_at = Column(
         DateTime,
-        server_default=func.now(),
+        default=get_utc_now,
         nullable=False
     )
 
     updated_at = Column(
         DateTime,
-        server_default=func.now(),
-        onupdate=func.now(),
+        default=get_utc_now,
+        onupdate=get_utc_now,
         nullable=False
     )
 
     application = relationship("InternshipApplication")
 
     mentor = relationship("MentorProfile")
+
+
+class Attendance(Base):
+    __tablename__ = "attendance"
+
+    __table_args__ = (
+        UniqueConstraint(
+            "application_id",
+            "attendance_date",
+            name="uq_attendance_application_date"
+        ),
+        CheckConstraint(
+            "status IN ('present', 'absent', 'late', 'half_day')",
+            name="check_attendance_status"
+        ),
+        Index(
+            "ix_attendance_application_date",
+            "application_id",
+            "attendance_date"
+        ),
+    )
+
+    id = Column(Integer, primary_key=True, index=True)
+
+    application_id = Column(
+        Integer,
+        ForeignKey("internship_applications.id", ondelete="CASCADE"),
+        nullable=False
+    )
+
+    attendance_date = Column(Date, nullable=False)
+
+    check_in = Column(DateTime, nullable=True)
+
+    check_out = Column(DateTime, nullable=True)
+
+    working_hours = Column(
+        Numeric(6, 2),
+        default=0,
+        nullable=False
+    )
+
+    status = Column(
+        String(20),
+        default="present",
+        nullable=False
+    )
+
+    remarks = Column(Text, nullable=True)
+
+    created_at = Column(
+        DateTime,
+        default=get_utc_now,
+        nullable=False
+    )
+
+    updated_at = Column(
+        DateTime,
+        default=get_utc_now,
+        onupdate=get_utc_now,
+        nullable=False
+    )
+
+    application = relationship("InternshipApplication")
+
+
+class DailyWorkReport(Base):
+    __tablename__ = "daily_work_reports"
+
+    __table_args__ = (
+        UniqueConstraint(
+            "application_id",
+            "report_date",
+            name="uq_daily_report_application_date"
+        ),
+        CheckConstraint(
+            "status IN ('submitted', 'reviewed', 'needs_revision')",
+            name="check_daily_report_status"
+        ),
+        Index(
+            "ix_daily_reports_application_date",
+            "application_id",
+            "report_date"
+        ),
+    )
+
+    id = Column(Integer, primary_key=True, index=True)
+
+    application_id = Column(
+        Integer,
+        ForeignKey("internship_applications.id", ondelete="CASCADE"),
+        nullable=False
+    )
+
+    report_date = Column(Date, nullable=False)
+
+    work_summary = Column(Text, nullable=False)
+
+    tasks_completed = Column(Text, nullable=False)
+
+    challenges = Column(Text, nullable=True)
+
+    next_day_plan = Column(Text, nullable=True)
+
+    status = Column(
+        String(30),
+        default="submitted",
+        nullable=False
+    )
+
+    mentor_feedback = Column(Text, nullable=True)
+
+    submitted_at = Column(
+        DateTime,
+        default=get_utc_now,
+        nullable=False
+    )
+
+    reviewed_at = Column(DateTime, nullable=True)
+
+    updated_at = Column(
+        DateTime,
+        default=get_utc_now,
+        onupdate=get_utc_now,
+        nullable=False
+    )
+
+    application = relationship("InternshipApplication")

@@ -19,13 +19,23 @@
     <div class="sidebar-label">MENTOR WORKSPACE</div>
 
     <nav class="sidebar-nav">
-        <a href="/mentor/dashboard" class="nav-link active">
-            <span class="nav-icon">▦</span> Dashboard
-        </a>
-        <a href="/mentor/students" class="nav-link">
-            <span class="nav-icon">♙</span> Assigned Students
-        </a>
-    </nav>
+            <a href="/mentor/dashboard" class="nav-link active">
+                <span class="nav-icon">▦</span> Dashboard
+            </a>
+            <a href="/mentor/students" class="nav-link">
+                <span class="nav-icon">♙</span> Assigned Students
+            </a>
+            <a href="/mentor/tasks" class="nav-link">
+                <span class="nav-icon">✓</span> Task Management
+            </a>
+            <a href="/mentor/attendance" class="nav-link">
+                <span class="nav-icon">◷</span> Attendance
+            </a>
+            <a href="/mentor/reports" class="nav-link">📝 Daily Work Reports</a>
+            <a href="/mentor/analytics" class="nav-link">
+                <span class="nav-icon">▤</span> Analytics
+            </a>
+        </nav>
 
     <div class="sidebar-bottom">
         <div class="admin-profile">
@@ -37,9 +47,7 @@
         </div>
 
         <form action="/logout" method="POST">
-            <button type="submit" class="logout-button">
-                <span>↪</span> Sign out
-            </button>
+            <button type="submit" class="logout-button">↪ Sign out</button>
         </form>
     </div>
 </aside>
@@ -180,6 +188,107 @@
             </div>
             {% endif %}
         </section>
+
+
+<section class="content-section">
+    <div class="section-heading">
+        <div>
+            <h2>Task Progress Overview</h2>
+            <p>Track the progress of tasks assigned to your students.</p>
+        </div>
+        <a href="/mentor/tasks" class="section-link">View All Tasks</a>
+    </div>
+
+    <div class="summary-grid">
+        <div class="summary-card">
+            <span class="summary-title">Total Tasks</span>
+            <h2>{{ progress_summary.total_tasks }}</h2>
+            <p>Tasks assigned to students</p>
+        </div>
+
+        <div class="summary-card">
+            <span class="summary-title">Assigned</span>
+            <h2>{{ progress_summary.assigned }}</h2>
+            <p>Tasks not yet started</p>
+        </div>
+
+        <div class="summary-card">
+            <span class="summary-title">In Progress</span>
+            <h2>{{ progress_summary.in_progress }}</h2>
+            <p>Tasks currently being worked on</p>
+        </div>
+
+        <div class="summary-card">
+            <span class="summary-title">Submitted</span>
+            <h2>{{ progress_summary.submitted }}</h2>
+            <p>Awaiting mentor review</p>
+        </div>
+
+        <div class="summary-card">
+            <span class="summary-title">Completed</span>
+            <h2>{{ progress_summary.completed }}</h2>
+            <p>Tasks successfully reviewed</p>
+        </div>
+
+        <div class="summary-card">
+            <span class="summary-title">Overdue</span>
+            <h2>{{ progress_summary.overdue }}</h2>
+            <p>Unfinished tasks past their due date</p>
+        </div>
+    </div>
+</section>
+
+<section class="content-section">
+    <div class="section-heading">
+        <div>
+            <h2>Student Progress Tracking</h2>
+            <p>Monitor task completion across your assigned students.</p>
+        </div>
+        <a href="/mentor/students" class="section-link">View All Students</a>
+    </div>
+
+    {% if student_progress %}
+    <div class="mentor-table-wrapper">
+        <table class="mentor-table">
+            <thead>
+                <tr>
+                    <th>Student</th>
+                    <th>Total Tasks</th>
+                    <th>Completed</th>
+                    <th>In Progress</th>
+                    <th>Submitted</th>
+                    <th>Overdue</th>
+                    <th>Completion</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for progress in student_progress %}
+                {% set student = applications | selectattr('student.id', 'equalto', progress.student_id) | first %}
+                <tr>
+                    <td>
+                        <strong>{{ student.student.user.full_name }}</strong>
+                        <span>{{ student.student.user.email }}</span>
+                    </td>
+                    <td>{{ progress.total_tasks }}</td>
+                    <td>{{ progress.completed }}</td>
+                    <td>{{ progress.in_progress }}</td>
+                    <td>{{ progress.submitted }}</td>
+                    <td>{{ progress.overdue }}</td>
+                    <td>
+                        <strong>{{ progress.completion_percentage }}%</strong>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <h3>No student progress available</h3>
+        <p>Progress will appear when tasks are assigned to your students.</p>
+    </div>
+    {% endif %}
+</section>
 
         <footer class="dashboard-footer">
             InternBridge - Smart Internship Management System

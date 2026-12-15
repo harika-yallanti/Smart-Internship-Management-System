@@ -1,0 +1,140 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>InternBridge | Daily Work Reports</title>
+    <link rel="stylesheet" href="/static/css/dashboard.css">
+    <link rel="stylesheet" href="/static/css/mentor.css">
+</head>
+<body>
+<div class="dashboard-layout">
+    <aside class="sidebar">
+        <div class="brand">
+            <div class="brand-icon">IB</div>
+            <span>InternBridge</span>
+        </div>
+
+        <div class="sidebar-label">MENTOR WORKSPACE</div>
+
+        <nav class="sidebar-nav">
+            <a href="/mentor/dashboard" class="nav-link">Dashboard</a>
+            <a href="/mentor/students" class="nav-link">Assigned Students</a>
+            <a href="/mentor/tasks" class="nav-link">Task Management</a>
+            <a href="/mentor/attendance" class="nav-link">Attendance</a>
+            <a href="/mentor/reports" class="nav-link active">📝 Daily Work Reports</a>
+            <a href="/mentor/analytics" class="nav-link">Analytics</a>
+        </nav>
+
+        <div class="sidebar-bottom">
+            <div class="admin-profile">
+                <div class="avatar">{{ user.full_name[0]|upper }}</div>
+                <div>
+                    <strong>{{ user.full_name }}</strong>
+                    <span>Mentor Account</span>
+                </div>
+            </div>
+            <form action="/logout" method="POST">
+                <button type="submit" class="logout-button">↪ Sign out</button>
+            </form>
+        </div>
+    </aside>
+
+    <main class="main-content">
+        <header class="topbar">
+            <div>
+                <p class="breadcrumb">Mentor Workspace / Daily Work Reports</p>
+                <h2>Daily Work Reports</h2>
+            </div>
+            <span class="status-badge status-active">Account active</span>
+        </header>
+
+        <section class="welcome-banner">
+            <div>
+                <span class="eyebrow">INTERN PROGRESS MONITORING</span>
+                <h1>Student Daily Reports</h1>
+                <p>Review daily updates, monitor completed work, and provide feedback to your assigned interns.</p>
+            </div>
+        </section>
+
+        {% if request.query_params.get('error') == 'not_found' %}
+        <div class="mentor-report-alert error">The requested report was not found or is not assigned to you.</div>
+        {% endif %}
+
+        <section class="mentor-report-summary">
+            <div class="mentor-report-stat">
+                <span>Total Reports</span>
+                <strong>{{ total_reports }}</strong>
+            </div>
+            <div class="mentor-report-stat">
+                <span>Pending Review</span>
+                <strong>{{ pending_reports }}</strong>
+            </div>
+            <div class="mentor-report-stat">
+                <span>Reviewed</span>
+                <strong>{{ reviewed_reports }}</strong>
+            </div>
+            <div class="mentor-report-stat">
+                <span>Revision Requested</span>
+                <strong>{{ revision_reports }}</strong>
+            </div>
+        </section>
+
+        <section class="mentor-report-section">
+            <div class="mentor-report-section-header">
+                <div>
+                    <h2>Submitted Reports</h2>
+                    <p>Reports submitted by students assigned to you.</p>
+                </div>
+                <span class="mentor-report-count">{{ total_reports }} Reports</span>
+            </div>
+
+            {% if reports %}
+            <div class="mentor-report-list">
+                {% for report in reports %}
+                <article class="mentor-report-card">
+                    <div class="mentor-report-card-header">
+                        <div>
+                            <span class="mentor-report-date">{{ report.report_date.strftime('%d %b %Y') }}</span>
+                            <h3>{{ report.application.student.user.full_name if report.application.student.user else 'Student' }}</h3>
+                            <p>{{ report.application.internship.title }}</p>
+                        </div>
+                        <span class="mentor-report-status report-status-{{ report.status }}">
+                            {% if report.status == 'needs_revision' %}
+                                Needs Revision
+                            {% else %}
+                                {{ report.status|replace('_', ' ')|title }}
+                            {% endif %}
+                        </span>
+                    </div>
+
+                    <div class="mentor-report-preview">
+                        <h4>Work Summary</h4>
+                        <p>{{ report.work_summary|truncate(220) }}</p>
+                    </div>
+
+                    <div class="mentor-report-card-footer">
+                        <span>Submitted {{ report.submitted_at|india_time }}</span>
+                        <a href="/mentor/reports/{{ report.id }}" class="mentor-report-review-button">
+                            {% if report.status == 'submitted' %}
+                                Review Report
+                            {% else %}
+                                View Report
+                            {% endif %}
+                        </a>
+                    </div>
+                </article>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="mentor-report-empty">
+                <h3>No Daily Reports Yet</h3>
+                <p>Daily reports from your assigned interns will appear here when they submit them.</p>
+            </div>
+            {% endif %}
+        </section>
+    </main>
+</div>
+</body>
+</html>

@@ -1,0 +1,207 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>InternBridge | Daily Work Reports</title>
+    <link rel="stylesheet" href="/static/css/dashboard.css">
+    <link rel="stylesheet" href="/static/css/student.css">
+</head>
+<body>
+<div class="dashboard-layout">
+
+    <aside class="sidebar">
+        <div class="brand">
+            <div class="brand-icon">IB</div>
+            <span>InternBridge</span>
+        </div>
+
+        <div class="sidebar-label">STUDENT WORKSPACE</div>
+
+                <nav class="sidebar-nav">
+            <a href="/dashboard" class="nav-link">▦ Dashboard</a>
+            <a href="/student/internships" class="nav-link">▤ Browse Internships</a>
+            <a href="/student/applications" class="nav-link">▣ My Applications</a>
+            <a href="/student/resumes" class="nav-link">📄 My Resumes</a>
+            <a href="/student/tasks" class="nav-link">📋 My Tasks</a>
+            <a href="/student/attendance" class="nav-link">◷ My Attendance</a>
+            <a href="/student/reports" class="nav-link active">📝 Daily Work Reports</a>
+        </nav>
+
+        <div class="sidebar-bottom">
+            <div class="admin-profile">
+                <div class="avatar">
+                    {{ user.full_name[0]|upper }}
+                </div>
+                <div>
+                    <strong>{{ user.full_name }}</strong>
+                    <span>Student</span>
+                </div>
+            </div>
+
+            <form action="/logout" method="POST">
+                <button type="submit" class="logout-button">
+                    ↪ Sign out
+                </button>
+            </form>
+        </div>
+    </aside>
+
+    <main class="main-content">
+
+        <header class="topbar">
+            <div>
+                <span>Student Workspace / Daily Work Reports</span>
+                <h2>Daily Work Reports</h2>
+            </div>
+            <div class="account-status">Account active</div>
+        </header>
+
+        <section class="student-welcome">
+            <div>
+                <span class="section-eyebrow">INTERNSHIP PROGRESS</span>
+                <h1>My Daily Work Reports</h1>
+                <p>Record your daily activities, completed tasks, challenges, and plans.</p>
+            </div>
+
+            <a href="/student/reports/new" class="student-primary-button">
+                Submit Daily Report
+            </a>
+        </section>
+
+        {% if request.query_params.get('success') == 'submitted' %}
+        <div class="student-alert">
+            Your daily work report was submitted successfully.
+        </div>
+        {% elif request.query_params.get('success') == 'resubmitted' %}
+        <div class="student-alert">
+            Your revised report was submitted successfully.
+        </div>
+        {% endif %}
+
+        {% if request.query_params.get('error') %}
+        <div class="student-alert error">
+            {% set error = request.query_params.get('error') %}
+            {% if error == 'not_found' %}
+                The requested report could not be found.
+            {% elif error == 'not_editable' %}
+                This report cannot be edited because a revision has not been requested.
+            {% else %}
+                Something went wrong. Please try again.
+            {% endif %}
+        </div>
+        {% endif %}
+
+        <section class="student-section">
+
+            <div class="student-section-header">
+                <div>
+                    <h2>Report History</h2>
+                    <p>Review your submissions and mentor feedback.</p>
+                </div>
+                <span class="student-count">
+                    {{ reports|length }} Reports
+                </span>
+            </div>
+
+            {% if reports %}
+
+            <div class="student-daily-reports-list">
+
+                {% for report in reports %}
+
+                <article class="student-daily-report-card">
+
+                    <div class="student-daily-report-header">
+                        <div>
+                            <span class="student-company-name">
+                                {{ report.application.internship.company.company_name }}
+                            </span>
+                            <h3>{{ report.application.internship.title }}</h3>
+                        </div>
+
+                        <span class="student-status-badge report-status-{{ report.status }}">
+                            {{ report.status.replace('_', ' ')|title }}
+                        </span>
+                    </div>
+
+                    <div class="student-internship-meta">
+                        <span>
+                            Report Date: {{ report.report_date.strftime('%d %b %Y') }}
+                        </span>
+                        <span>
+                            Submitted:
+                            {{ report.submitted_at|india_time('%d %b %Y, %I:%M %p') }}
+                        </span>
+                    </div>
+
+                    <div class="student-report-content">
+                        <div>
+                            <h4>Work Summary</h4>
+                            <p>{{ report.work_summary }}</p>
+                        </div>
+
+                        <div>
+                            <h4>Tasks Completed</h4>
+                            <p>{{ report.tasks_completed }}</p>
+                        </div>
+
+                        {% if report.challenges %}
+                        <div>
+                            <h4>Challenges</h4>
+                            <p>{{ report.challenges }}</p>
+                        </div>
+                        {% endif %}
+
+                        {% if report.next_day_plan %}
+                        <div>
+                            <h4>Next Day Plan</h4>
+                            <p>{{ report.next_day_plan }}</p>
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    {% if report.mentor_feedback %}
+                    <div class="student-report-feedback">
+                        <h4>Mentor Feedback</h4>
+                        <p>{{ report.mentor_feedback }}</p>
+                    </div>
+                    {% endif %}
+
+                    {% if report.status == 'needs_revision' %}
+                    <div class="student-report-revision-notice">
+                        Your mentor has requested changes. Please update and resubmit this report.
+                    </div>
+
+                    <div class="student-report-actions">
+                        <a href="/student/reports/{{ report.id }}/edit" class="student-primary-button">
+                            Edit Report
+                        </a>
+                    </div>
+                    {% endif %}
+
+                </article>
+
+                {% endfor %}
+
+            </div>
+
+            {% else %}
+
+            <div class="student-empty-state">
+                <h3>No Daily Reports Yet</h3>
+                <p>You have not submitted any daily work reports. Submit your first report to keep track of your internship progress.</p>
+                <a href="/student/reports/new" class="student-primary-button">
+                    Submit Your First Report
+                </a>
+            </div>
+
+            {% endif %}
+
+        </section>
+
+    </main>
+</div>
+</body>
+</html>
