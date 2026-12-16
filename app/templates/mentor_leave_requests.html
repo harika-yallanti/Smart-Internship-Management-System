@@ -1,0 +1,215 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>InternBridge | Mentor Leave Requests</title>
+    <link rel="stylesheet" href="/static/css/dashboard.css">
+    <link rel="stylesheet" href="/static/css/mentor.css">
+</head>
+<body>
+<div class="dashboard-layout">
+    <aside class="sidebar">
+        <div class="brand">
+            <div class="brand-icon">IB</div>
+            <span>InternBridge</span>
+        </div>
+
+        <div class="sidebar-label">MENTOR WORKSPACE</div>
+
+        <nav class="sidebar-nav">
+            <a href="/mentor/dashboard" class="nav-link">
+                <span class="nav-icon">▦</span> Dashboard
+            </a>
+            <a href="/mentor/students" class="nav-link">
+                <span class="nav-icon">♙</span> Assigned Students
+            </a>
+            <a href="/mentor/tasks" class="nav-link">
+                <span class="nav-icon">✓</span> Task Management
+            </a>
+            <a href="/mentor/milestones" class="nav-link">
+                <span class="nav-icon">◆</span> Milestones
+            </a>
+            <a href="/mentor/attendance" class="nav-link">
+                <span class="nav-icon">◷</span> Attendance
+            </a>
+            <a href="/mentor/reports" class="nav-link">📝 Daily Work Reports</a>
+            <a href="/mentor/weekly-reports" class="nav-link">📊 Weekly Work Reports</a>
+            <a href="/mentor/leave-requests" class="nav-link active">🗓️ Leave Requests</a>
+            <a href="/mentor/analytics" class="nav-link">
+                <span class="nav-icon">▤</span> Analytics
+            </a>
+        </nav>
+
+        <div class="sidebar-bottom">
+            <div class="admin-profile">
+                <div class="avatar">{{ user.full_name[0]|upper }}</div>
+                <div>
+                    <strong>{{ user.full_name }}</strong>
+                    <span>Mentor Account</span>
+                </div>
+            </div>
+            <form action="/logout" method="POST">
+                <button type="submit" class="logout-button">↪ Sign out</button>
+            </form>
+        </div>
+    </aside>
+
+    <main class="main-content">
+        <header class="topbar">
+            <div>
+                <p class="breadcrumb">Mentor Workspace / Leave Requests</p>
+                <h2>Leave Requests</h2>
+            </div>
+            <span class="status-badge status-active">Account active</span>
+        </header>
+
+        <section class="welcome-banner">
+            <div>
+                <span class="eyebrow">LEAVE MANAGEMENT</span>
+                <h1>Student Leave Requests</h1>
+                <p>Review leave applications submitted by your assigned interns.</p>
+            </div>
+        </section>
+
+        {% if success == "reviewed" %}
+        <div class="task-alert task-alert-success">
+            Leave request reviewed successfully.
+        </div>
+        {% endif %}
+
+        {% if error == "not_found" %}
+        <div class="task-alert task-alert-error">
+            Leave request not found or you are not assigned to this student.
+        </div>
+        {% elif error == "invalid_action" %}
+        <div class="task-alert task-alert-error">
+            Invalid review action.
+        </div>
+        {% elif error == "already_reviewed" %}
+        <div class="task-alert task-alert-error">
+            This leave request has already been reviewed.
+        </div>
+        {% elif error == "duplicate_request" %}
+        <div class="task-alert task-alert-error">
+            Another pending or approved leave request already exists for this application and date.
+        </div>
+        {% elif error == "review_failed" %}
+        <div class="task-alert task-alert-error">
+            Unable to review this request. Please try again.
+        </div>
+        {% endif %}
+
+        <section class="mentor-attendance-summary">
+            <div class="mentor-attendance-stat">
+                <span>Total Requests</span>
+                <strong>{{ leave_requests|length }}</strong>
+            </div>
+            <div class="mentor-attendance-stat">
+                <span>Pending</span>
+                <strong>{{ leave_requests|selectattr("status", "equalto", "pending")|list|length }}</strong>
+            </div>
+            <div class="mentor-attendance-stat">
+                <span>Approved</span>
+                <strong>{{ leave_requests|selectattr("status", "equalto", "approved")|list|length }}</strong>
+            </div>
+            <div class="mentor-attendance-stat">
+                <span>Rejected</span>
+                <strong>{{ leave_requests|selectattr("status", "equalto", "rejected")|list|length }}</strong>
+            </div>
+        </section>
+
+        <section class="mentor-attendance-panel">
+            <div class="section-heading">
+                <div>
+                    <h2>Leave Request History</h2>
+                    <p>Requests from students assigned to you.</p>
+                </div>
+            </div>
+
+            {% if leave_requests %}
+            <div class="mentor-attendance-table-wrapper">
+                <table class="mentor-attendance-table">
+                    <thead>
+                        <tr>
+                            <th>Student</th>
+                            <th>Internship</th>
+                            <th>Leave Date</th>
+                            <th>Duration</th>
+                            <th>Reason</th>
+                            <th>Status</th>
+                            <th>Review</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for leave in leave_requests %}
+                        <tr>
+                            <td>
+                                <strong>{{ leave.application.student.user.full_name }}</strong>
+                            </td>
+                            <td>{{ leave.application.internship.title }}</td>
+                            <td>{{ leave.leave_date.strftime("%d %b %Y") }}</td>
+                            <td>
+                                {% if leave.duration == "full_day" %}
+                                    Full Day
+                                {% elif leave.duration == "first_half" %}
+                                    First Half
+                                {% else %}
+                                    Second Half
+                                {% endif %}
+                            </td>
+                            <td>{{ leave.reason }}</td>
+                            <td>
+                                <span class="status-pill status-{{ leave.status }}">
+                                    {{ leave.status|replace("_", " ")|title }}
+                                </span>
+                                {% if leave.review_remarks %}
+                                <p>{{ leave.review_remarks }}</p>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if leave.status == "pending" %}
+                                <form
+                                    action="/mentor/leave-requests/{{ leave.id }}/review"
+                                    method="POST"
+                                    class="mentor-leave-review-form"
+                                >
+                                    <textarea
+                                        name="review_remarks"
+                                        rows="2"
+                                        maxlength="2000"
+                                        placeholder="Optional remarks"
+                                    ></textarea>
+                                    <div class="mentor-leave-review-actions">
+                                        <button type="submit" name="action" value="approve">
+                                            Approve
+                                        </button>
+                                        <button type="submit" name="action" value="reject">
+                                            Reject
+                                        </button>
+                                    </div>
+                                </form>
+                                {% else %}
+                                    <span>Reviewed</span>
+                                    {% if leave.reviewed_at %}
+                                    <p>{{ leave.reviewed_at|india_time("%d %b %Y, %I:%M %p") }}</p>
+                                    {% endif %}
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="empty-state">
+                <h3>No leave requests yet</h3>
+                <p>Leave requests from your assigned students will appear here.</p>
+            </div>
+            {% endif %}
+        </section>
+    </main>
+</div>
+</body>
+</html>
+

@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>InternBridge | Weekly Work Reports</title>
+    <link rel="stylesheet" href="/static/css/dashboard.css">
+    <link rel="stylesheet" href="/static/css/student.css">
+    <style>
+        .weekly-overview {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 18px;
+            margin: 24px 0 30px;
+        }
+
+        .weekly-stat-card {
+            padding: 21px;
+            background: #ffffff;
+            border: 1px solid #e5eaf1;
+            border-radius: 13px;
+            box-shadow: 0 3px 12px rgba(15, 23, 42, 0.04);
+        }
+
+        .weekly-stat-label {
+            color: #718096;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .weekly-stat-value {
+            display: block;
+            margin-top: 10px;
+            color: #172b4d;
+            font-size: 29px;
+            font-weight: 750;
+            line-height: 1.2;
+        }
+
+        .weekly-stat-description {
+            display: block;
+            margin-top: 7px;
+            color: #718096;
+            font-size: 12px;
+        }
+
+        .weekly-stat-card.submitted {
+            border-top: 3px solid #3b82f6;
+        }
+
+        .weekly-stat-card.reviewed {
+            border-top: 3px solid #0f766e;
+        }
+
+        .weekly-stat-card.revision {
+            border-top: 3px solid #d97706;
+        }
+
+        .weekly-history-heading {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 16px;
+            flex-wrap: wrap;
+            margin-bottom: 22px;
+        }
+
+        .weekly-history-heading h2 {
+            margin: 0 0 7px;
+            color: #172b4d;
+            font-size: 21px;
+        }
+
+        .weekly-history-heading p {
+            margin: 0;
+            color: #718096;
+            font-size: 14px;
+        }
+
+        .weekly-report-card {
+            padding: 25px;
+            background: #ffffff;
+            border: 1px solid #e5eaf1;
+            border-radius: 14px;
+            box-shadow: 0 3px 12px rgba(15, 23, 42, 0.04);
+        }
+
+        .weekly-report-card + .weekly-report-card {
+            margin-top: 22px;
+        }
+
+        .weekly-report-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 18px;
+            flex-wrap: wrap;
+        }
+
+        .weekly-company {
+            color: #0f766e;
+            font-size: 12px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .weekly-report-top h3 {
+            margin: 7px 0;
+            color: #172b4d;
+            font-size: 20px;
+        }
+
+        .weekly-period {
+            margin-top: 12px;
+            color: #526176;
+            font-size: 13px;
+            line-height: 1.8;
+        }
+
+        .weekly-period strong {
+            color: #172b4d;
+        }
+
+        .weekly-content-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 16px;
+            margin-top: 24px;
+        }
+
+        .weekly-content-item {
+            padding: 18px;
+            background: #f8fafc;
+            border: 1px solid #edf0f4;
+            border-radius: 10px;
+            min-width: 0;
+        }
+
+        .weekly-content-item h4 {
+            margin: 0 0 10px;
+            color: #172b4d;
+            font-size: 14px;
+            font-weight: 700;
+        }
+
+        .weekly-content-item p {
+            margin: 0;
+            color: #526176;
+            font-size: 13px;
+            line-height: 1.8;
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+        }
+
+        .weekly-feedback-panel {
+            margin-top: 20px;
+            padding: 19px;
+            background: #eff6ff;
+            border: 1px solid #dbeafe;
+            border-left: 4px solid #3b82f6;
+            border-radius: 10px;
+        }
+
+        .weekly-feedback-panel h4 {
+            margin: 0 0 9px;
+            color: #1e40af;
+            font-size: 14px;
+        }
+
+        .weekly-feedback-panel p {
+            margin: 0;
+            color: #334155;
+            font-size: 13px;
+            line-height: 1.8;
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+        }
+
+        .weekly-revision-panel {
+            margin-top: 18px;
+            padding: 15px 17px;
+            background: #fff7ed;
+            border: 1px solid #fed7aa;
+            border-radius: 9px;
+            color: #9a3412;
+            font-size: 13px;
+            line-height: 1.7;
+        }
+
+        .weekly-report-footer {
+            display: flex;
+            justify-content: flex-end;
+            margin-top: 20px;
+            padding-top: 18px;
+            border-top: 1px solid #edf0f4;
+        }
+
+        .weekly-empty-state {
+            padding: 48px 24px;
+            text-align: center;
+            background: #ffffff;
+            border: 1px dashed #cbd5e1;
+            border-radius: 14px;
+        }
+
+        .weekly-empty-state h3 {
+            margin: 0 0 10px;
+            color: #172b4d;
+            font-size: 20px;
+        }
+
+        .weekly-empty-state p {
+            max-width: 520px;
+            margin: 0 auto 22px;
+            color: #718096;
+            font-size: 14px;
+            line-height: 1.8;
+        }
+
+        .weekly-empty-guidance {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 12px;
+            max-width: 720px;
+            margin: 28px auto 0;
+            text-align: left;
+        }
+
+        .weekly-guidance-item {
+            padding: 15px;
+            background: #f8fafc;
+            border: 1px solid #edf0f4;
+            border-radius: 9px;
+        }
+
+        .weekly-guidance-item strong {
+            display: block;
+            margin-bottom: 6px;
+            color: #172b4d;
+            font-size: 13px;
+        }
+
+        .weekly-guidance-item span {
+            color: #718096;
+            font-size: 12px;
+            line-height: 1.6;
+        }
+
+        @media (max-width: 900px) {
+            .weekly-overview {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+        @media (max-width: 650px) {
+            .weekly-overview,
+            .weekly-content-grid,
+            .weekly-empty-guidance {
+                grid-template-columns: 1fr;
+            }
+
+            .weekly-report-card {
+                padding: 18px;
+            }
+
+            .weekly-report-top {
+                flex-direction: column;
+            }
+
+            .weekly-report-footer .student-primary-button {
+                width: 100%;
+                text-align: center;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="dashboard-layout">
+
+    <aside class="sidebar">
+        <div class="brand">
+            <div class="brand-icon">IB</div>
+            <span>InternBridge</span>
+        </div>
+
+        <div class="sidebar-label">STUDENT WORKSPACE</div>
+
+        <nav class="sidebar-nav">
+            <a href="/dashboard" class="nav-link">▦ Dashboard</a>
+            <a href="/student/internships" class="nav-link">▤ Browse Internships</a>
+            <a href="/student/applications" class="nav-link">▣ My Applications</a>
+            <a href="/student/resumes" class="nav-link">📄 My Resumes</a>
+            <a href="/student/tasks" class="nav-link">📋 My Tasks</a>
+            <a href="/student/milestones" class="nav-link">◆ My Milestones</a>
+            <a href="/student/attendance" class="nav-link">◷ My Attendance</a>
+            <a href="/student/reports" class="nav-link">📝 Daily Work Reports</a>
+            <a href="/student/weekly-reports" class="nav-link active">📊 Weekly Work Reports</a>
+            <a href="/student/leave" class="nav-link">🗓️ Leave Management</a>
+        </nav>
+
+        <div class="sidebar-bottom">
+            <div class="admin-profile">
+                <div class="avatar">
+                    {{ user.full_name[0]|upper }}
+                </div>
+                <div>
+                    <strong>{{ user.full_name }}</strong>
+                    <span>Student</span>
+                </div>
+            </div>
+
+            <form action="/logout" method="POST">
+                <button type="submit" class="logout-button">
+                    ↪ Sign out
+                </button>
+            </form>
+        </div>
+    </aside>
+
+    <main class="main-content">
+
+        <header class="topbar">
+            <div>
+                <span>Student Workspace / Weekly Work Reports</span>
+                <h2>Weekly Work Reports</h2>
+            </div>
+            <div class="account-status">Account active</div>
+        </header>
+
+        <section class="student-welcome">
+            <div>
+                <span class="section-eyebrow">INTERNSHIP PROGRESS</span>
+                <h1>My Weekly Work Reports</h1>
+                <p>Track your weekly achievements, challenges, and upcoming goals. Keep your mentor informed about your internship progress.</p>
+            </div>
+
+            <a href="/student/weekly-reports/new" class="student-primary-button">
+                Submit Weekly Report
+            </a>
+        </section>
+
+        {% if request.query_params.get('success') == 'submitted' %}
+        <div class="student-alert">
+            Your weekly work report was submitted successfully.
+        </div>
+        {% elif request.query_params.get('success') == 'resubmitted' %}
+        <div class="student-alert">
+            Your revised weekly report was submitted successfully.
+        </div>
+        {% endif %}
+
+        {% if request.query_params.get('error') %}
+        <div class="student-alert error">
+            {% set error = request.query_params.get('error') %}
+            {% if error == 'not_found' %}
+                The requested weekly report could not be found.
+            {% elif error == 'not_editable' %}
+                This report cannot be edited because a revision has not been requested.
+            {% else %}
+                Something went wrong. Please try again.
+            {% endif %}
+        </div>
+        {% endif %}
+
+        <section class="weekly-overview">
+
+            <div class="weekly-stat-card">
+                <span class="weekly-stat-label">Total Reports</span>
+                <strong class="weekly-stat-value">{{ reports|length }}</strong>
+                <span class="weekly-stat-description">All weekly submissions</span>
+            </div>
+
+            <div class="weekly-stat-card submitted">
+                <span class="weekly-stat-label">Submitted</span>
+                <strong class="weekly-stat-value">{{ reports|selectattr('status', 'equalto', 'submitted')|list|length }}</strong>
+                <span class="weekly-stat-description">Awaiting mentor review</span>
+            </div>
+
+            <div class="weekly-stat-card reviewed">
+                <span class="weekly-stat-label">Reviewed</span>
+                <strong class="weekly-stat-value">{{ reports|selectattr('status', 'equalto', 'reviewed')|list|length }}</strong>
+                <span class="weekly-stat-description">Completed mentor reviews</span>
+            </div>
+
+            <div class="weekly-stat-card revision">
+                <span class="weekly-stat-label">Needs Revision</span>
+                <strong class="weekly-stat-value">{{ reports|selectattr('status', 'equalto', 'needs_revision')|list|length }}</strong>
+                <span class="weekly-stat-description">Reports requiring updates</span>
+            </div>
+
+        </section>
+
+        <section class="student-section">
+
+            <div class="weekly-history-heading">
+                <div>
+                    <h2>Weekly Report History</h2>
+                    <p>Review your weekly submissions, achievements, and mentor feedback.</p>
+                </div>
+
+                <span class="student-count">
+                    {{ reports|length }} {% if reports|length == 1 %}Report{% else %}Reports{% endif %}
+                </span>
+            </div>
+
+            {% if reports %}
+
+            {% for report in reports %}
+
+            <article class="weekly-report-card">
+
+                <div class="weekly-report-top">
+                    <div>
+                        <span class="weekly-company">
+                            {{ report.application.internship.company.company_name }}
+                        </span>
+                        <h3>{{ report.application.internship.title }}</h3>
+                    </div>
+
+                    <span class="student-status-badge report-status-{{ report.status }}">
+                        {{ report.status.replace('_', ' ')|title }}
+                    </span>
+                </div>
+
+                <div class="weekly-period">
+                    <div>
+                        <strong>Reporting Period:</strong>
+                        {{ report.week_start_date.strftime('%d %b %Y') }}
+                        - {{ report.week_end_date.strftime('%d %b %Y') }}
+                    </div>
+                    <div>
+                        <strong>Submitted:</strong>
+                        {{ report.submitted_at|india_time('%d %b %Y, %I:%M %p') }}
+                    </div>
+                    {% if report.reviewed_at %}
+                    <div>
+                        <strong>Reviewed:</strong>
+                        {{ report.reviewed_at|india_time('%d %b %Y, %I:%M %p') }}
+                    </div>
+                    {% endif %}
+                </div>
+
+                <div class="weekly-content-grid">
+
+                    <div class="weekly-content-item">
+                        <h4>Work Summary</h4>
+                        <p>{{ report.work_summary }}</p>
+                    </div>
+
+                    <div class="weekly-content-item">
+                        <h4>Achievements</h4>
+                        <p>{{ report.achievements }}</p>
+                    </div>
+
+                    {% if report.challenges %}
+                    <div class="weekly-content-item">
+                        <h4>Challenges Faced</h4>
+                        <p>{{ report.challenges }}</p>
+                    </div>
+                    {% endif %}
+
+                    {% if report.next_week_plan %}
+                    <div class="weekly-content-item">
+                        <h4>Next Week's Plan</h4>
+                        <p>{{ report.next_week_plan }}</p>
+                    </div>
+                    {% endif %}
+
+                </div>
+
+                {% if report.mentor_feedback %}
+                <div class="weekly-feedback-panel">
+                    <h4>Mentor Feedback</h4>
+                    <p>{{ report.mentor_feedback }}</p>
+                </div>
+                {% endif %}
+
+                {% if report.status == 'needs_revision' %}
+                <div class="weekly-revision-panel">
+                    Your mentor has requested changes. Please review the feedback, update your report, and resubmit it.
+                </div>
+
+                <div class="weekly-report-footer">
+                    <a href="/student/weekly-reports/{{ report.id }}/edit" class="student-primary-button">
+                        Edit Report
+                    </a>
+                </div>
+                {% endif %}
+
+            </article>
+
+            {% endfor %}
+
+            {% else %}
+
+            <div class="weekly-empty-state">
+                <h3>No Weekly Reports Yet</h3>
+                <p>You have not submitted any weekly work reports. Start recording your achievements, challenges, and learning progress to keep your mentor updated.</p>
+
+                <a href="/student/weekly-reports/new" class="student-primary-button">
+                    Submit Your First Weekly Report
+                </a>
+
+                <div class="weekly-empty-guidance">
+                    <div class="weekly-guidance-item">
+                        <strong>Work Summary</strong>
+                        <span>Describe the tasks and activities you worked on during the week.</span>
+                    </div>
+
+                    <div class="weekly-guidance-item">
+                        <strong>Achievements</strong>
+                        <span>Highlight completed tasks, new skills, and accomplishments.</span>
+                    </div>
+
+                    <div class="weekly-guidance-item">
+                        <strong>Next Week's Plan</strong>
+                        <span>Explain the goals and tasks you intend to complete next.</span>
+                    </div>
+                </div>
+            </div>
+
+            {% endif %}
+
+        </section>
+
+    </main>
+</div>
+</body>
+</html>

@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
@@ -18,14 +18,17 @@
 
         <div class="sidebar-label">STUDENT WORKSPACE</div>
 
-                <nav class="sidebar-nav">
+        <nav class="sidebar-nav">
             <a href="/dashboard" class="nav-link">▦ Dashboard</a>
             <a href="/student/internships" class="nav-link">▤ Browse Internships</a>
             <a href="/student/applications" class="nav-link">▣ My Applications</a>
             <a href="/student/resumes" class="nav-link">📄 My Resumes</a>
             <a href="/student/tasks" class="nav-link">📋 My Tasks</a>
+            <a href="/student/milestones" class="nav-link">◆ My Milestones</a>
             <a href="/student/attendance" class="nav-link active">◷ My Attendance</a>
             <a href="/student/reports" class="nav-link">📝 Daily Work Reports</a>
+<a href="/student/weekly-reports" class="nav-link">📊 Weekly Work Reports</a>
+            <a href="/student/leave" class="nav-link">🗓️ Leave Management</a>
         </nav>
 
         <div class="sidebar-bottom">
@@ -77,6 +80,14 @@
         <div class="student-alert">
             Your check-out has been recorded successfully.
         </div>
+        {% elif request.query_params.get('success') == 'break_started' %}
+        <div class="student-alert">
+            Your break has started.
+        </div>
+        {% elif request.query_params.get('success') == 'break_ended' %}
+        <div class="student-alert">
+            Your break has ended.
+        </div>
         {% endif %}
 
         {% set error = request.query_params.get('error') %}
@@ -91,7 +102,7 @@
         </div>
         {% elif error == 'check_in_required' %}
         <div class="student-alert error">
-            Please check in before checking out.
+            Please check in before performing this action.
         </div>
         {% elif error == 'already_checked_out' %}
         <div class="student-alert error">
@@ -99,11 +110,31 @@
         </div>
         {% elif error == 'invalid_time' %}
         <div class="student-alert error">
-            The check-out time must be later than the check-in time.
+            The recorded time is invalid. Please try again.
         </div>
         {% elif error == 'attendance_failed' %}
         <div class="student-alert error">
             Unable to save your attendance. Please try again.
+        </div>
+        {% elif error == 'approved_full_day_leave' %}
+        <div class="student-alert error">
+            You have approved full-day leave today. Attendance is not required.
+        </div>
+        {% elif error == 'break_already_started' %}
+        <div class="student-alert error">
+            Your break has already been started today.
+        </div>
+        {% elif error == 'break_not_started' %}
+        <div class="student-alert error">
+            Please start your break before ending it.
+        </div>
+        {% elif error == 'break_already_ended' %}
+        <div class="student-alert error">
+            Your break has already ended today.
+        </div>
+        {% elif error == 'break_not_ended' %}
+        <div class="student-alert error">
+            Please end your break before checking out.
         </div>
         {% endif %}
 
@@ -126,6 +157,7 @@
                 {% for application in applications %}
 
                 {% set record = today_records.get(application.id) %}
+                {% set leave = today_leaves.get(application.id) %}
 
                 <article class="student-attendance-card">
 
@@ -137,9 +169,17 @@
                             <h3>{{ application.internship.title }}</h3>
                         </div>
 
-                        {% if record %}
+                        {% if leave and leave.duration == 'full_day' %}
+                        <span class="student-status-badge status-assigned">
+                            Approved Full-Day Leave
+                        </span>
+                        {% elif record %}
                         <span class="student-status-badge status-{{ record.status }}">
                             {{ record.status.replace('_', ' ')|title }}
+                        </span>
+                        {% elif leave %}
+                        <span class="student-status-badge status-assigned">
+                            Approved Half-Day Leave
                         </span>
                         {% else %}
                         <span class="student-status-badge status-assigned">
@@ -147,6 +187,13 @@
                         </span>
                         {% endif %}
                     </div>
+
+                    {% if leave %}
+                    <div class="student-attendance-leave-info">
+                        <strong>Approved {{ leave.duration.replace('_', ' ')|title }} Leave</strong>
+                        <p>{{ leave.reason }}</p>
+                    </div>
+                    {% endif %}
 
                     <div class="student-attendance-times">
                         <div>
@@ -185,11 +232,38 @@
                                 {% endif %}
                             </strong>
                         </div>
+
+                        <div>
+                            <span>Break Start</span>
+                            <strong>
+                                {% if record and record.break_start %}
+                                    {{ record.break_start|india_time }}
+                                {% else %}
+                                    --
+                                {% endif %}
+                            </strong>
+                        </div>
+
+                        <div>
+                            <span>Break End</span>
+                            <strong>
+                                {% if record and record.break_end %}
+                                    {{ record.break_end|india_time }}
+                                {% else %}
+                                    --
+                                {% endif %}
+                            </strong>
+                        </div>
                     </div>
 
                     <div class="student-attendance-actions">
 
-                        {% if not record %}
+                        {% if leave and leave.duration == 'full_day' %}
+                        <span class="student-attendance-complete">
+                            No attendance required for approved full-day leave
+                        </span>
+
+                        {% elif not record %}
                         <form action="/student/attendance/{{ application.id }}/check-in" method="POST">
                             <button type="submit" class="student-primary-button">
                                 Check In
@@ -197,11 +271,29 @@
                         </form>
 
                         {% elif record.check_in and not record.check_out %}
-                        <form action="/student/attendance/{{ application.id }}/check-out" method="POST">
-                            <button type="submit" class="student-primary-button">
-                                Check Out
-                            </button>
-                        </form>
+
+                            {% if record.break_start and not record.break_end %}
+                            <form action="/student/attendance/{{ application.id }}/break-end" method="POST">
+                                <button type="submit" class="student-primary-button">
+                                    End Break
+                                </button>
+                            </form>
+
+                            {% elif not record.break_start %}
+                            <form action="/student/attendance/{{ application.id }}/break-start" method="POST">
+                                <button type="submit" class="student-primary-button">
+                                    Start Break
+                                </button>
+                            </form>
+                            {% endif %}
+
+                            {% if not record.break_start or record.break_end %}
+                            <form action="/student/attendance/{{ application.id }}/check-out" method="POST">
+                                <button type="submit" class="student-primary-button">
+                                    Check Out
+                                </button>
+                            </form>
+                            {% endif %}
 
                         {% else %}
                         <span class="student-attendance-complete">
@@ -255,6 +347,8 @@
                                 <th>Internship</th>
                                 <th>Check-in</th>
                                 <th>Check-out</th>
+                                <th>Break Start</th>
+                                <th>Break End</th>
                                 <th>Hours</th>
                                 <th>Status</th>
                             </tr>
@@ -274,6 +368,20 @@
                                 <td>
                                     {% if record.check_out %}
                                         {{ record.check_out|india_time }}
+                                    {% else %}
+                                        --
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if record.break_start %}
+                                        {{ record.break_start|india_time }}
+                                    {% else %}
+                                        --
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if record.break_end %}
+                                        {{ record.break_end|india_time }}
                                     {% else %}
                                         --
                                     {% endif %}

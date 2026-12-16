@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>InternBridge | Review Weekly Report</title>
+    <link rel="stylesheet" href="/static/css/dashboard.css">
+    <link rel="stylesheet" href="/static/css/mentor.css">
+    <style>
+        .weekly-review-page {
+            max-width: 1100px;
+            margin: 0 auto;
+        }
+
+        .weekly-review-back {
+            display: inline-flex;
+            align-items: center;
+            color: #0f766e;
+            font-size: 13px;
+            font-weight: 600;
+            text-decoration: none;
+            margin-bottom: 20px;
+        }
+
+        .weekly-review-back:hover {
+            color: #115e59;
+        }
+
+        .weekly-review-alert {
+            padding: 14px 17px;
+            border-radius: 9px;
+            margin-bottom: 18px;
+            font-size: 13px;
+            line-height: 1.6;
+        }
+
+        .weekly-review-alert.error {
+            background: #fef2f2;
+            color: #b91c1c;
+            border: 1px solid #fecaca;
+        }
+
+        .weekly-review-alert.success {
+            background: #f0fdf4;
+            color: #166534;
+            border: 1px solid #bbf7d0;
+        }
+
+        .weekly-review-card {
+            background: #fff;
+            border: 1px solid #e2e8f0;
+            border-radius: 15px;
+            padding: 28px;
+            box-shadow: 0 4px 18px rgba(15, 23, 42, 0.04);
+        }
+
+        .weekly-review-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 20px;
+        }
+
+        .weekly-review-period-label {
+            color: #0f766e;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.7px;
+            margin-bottom: 9px;
+        }
+
+        .weekly-review-header h1 {
+            color: #172b4d;
+            font-size: 25px;
+            margin: 0 0 7px;
+        }
+
+        .weekly-review-header p {
+            color: #64748b;
+            font-size: 14px;
+            margin: 0;
+            line-height: 1.6;
+        }
+
+        .weekly-review-status {
+            display: inline-flex;
+            flex-shrink: 0;
+            padding: 8px 13px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .weekly-review-status.report-status-submitted {
+            background: #fff7ed;
+            color: #c2410c;
+        }
+
+        .weekly-review-status.report-status-reviewed {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .weekly-review-status.report-status-needs_revision {
+            background: #fef2f2;
+            color: #b91c1c;
+        }
+
+        .weekly-review-divider {
+            height: 1px;
+            background: #e8edf3;
+            margin: 24px 0;
+        }
+
+        .weekly-review-meta {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 15px;
+        }
+
+        .weekly-review-meta-item {
+            padding: 15px;
+            background: #f8fafc;
+            border: 1px solid #edf1f5;
+            border-radius: 10px;
+            min-width: 0;
+        }
+
+        .weekly-review-meta-item span {
+            display: block;
+            color: #94a3b8;
+            font-size: 11px;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .weekly-review-meta-item strong {
+            display: block;
+            color: #334155;
+            font-size: 12px;
+            line-height: 1.6;
+            overflow-wrap: anywhere;
+        }
+
+        .weekly-review-content-heading {
+            color: #172b4d;
+            font-size: 18px;
+            margin: 0 0 17px;
+        }
+
+        .weekly-review-content {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .weekly-review-content-section {
+            padding: 20px;
+            background: #fff;
+            border: 1px solid #e2e8f0;
+            border-radius: 11px;
+        }
+
+        .weekly-review-content-section h3 {
+            color: #172b4d;
+            font-size: 14px;
+            margin: 0 0 11px;
+        }
+
+        .weekly-review-content-section p {
+            color: #526176;
+            font-size: 13px;
+            line-height: 1.85;
+            margin: 0;
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+        }
+
+        .weekly-review-existing-feedback {
+            margin-top: 22px;
+            padding: 20px;
+            background: #fffbeb;
+            border: 1px solid #fde68a;
+            border-radius: 11px;
+        }
+
+        .weekly-review-existing-feedback h3 {
+            color: #92400e;
+            font-size: 14px;
+            margin: 0 0 9px;
+        }
+
+        .weekly-review-existing-feedback p {
+            color: #78350f;
+            font-size: 13px;
+            line-height: 1.75;
+            margin: 0;
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+        }
+
+        .weekly-review-form-card {
+            background: #fff;
+            border: 1px solid #e2e8f0;
+            border-radius: 15px;
+            padding: 27px;
+            margin-top: 22px;
+            box-shadow: 0 4px 18px rgba(15, 23, 42, 0.04);
+        }
+
+        .weekly-review-form-heading h2 {
+            color: #172b4d;
+            font-size: 19px;
+            margin: 0 0 7px;
+        }
+
+        .weekly-review-form-heading p {
+            color: #64748b;
+            font-size: 13px;
+            line-height: 1.6;
+            margin: 0;
+        }
+
+        .weekly-review-field {
+            margin-top: 22px;
+        }
+
+        .weekly-review-field label {
+            display: block;
+            color: #334155;
+            font-size: 13px;
+            font-weight: 700;
+            margin-bottom: 9px;
+        }
+
+        .weekly-review-field label span {
+            color: #dc2626;
+        }
+
+        .weekly-review-field select,
+        .weekly-review-field textarea {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 12px 14px;
+            border: 1px solid #dbe3ec;
+            border-radius: 9px;
+            background: #fff;
+            color: #334155;
+            font-family: inherit;
+            font-size: 13px;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        .weekly-review-field select:focus,
+        .weekly-review-field textarea:focus {
+            outline: none;
+            border-color: #0f766e;
+            box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.1);
+        }
+
+        .weekly-review-field textarea {
+            min-height: 145px;
+            resize: vertical;
+            line-height: 1.7;
+        }
+
+        .weekly-review-help {
+            display: block;
+            color: #94a3b8;
+            font-size: 11px;
+            line-height: 1.6;
+            margin-top: 8px;
+        }
+
+        .weekly-review-actions {
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+            gap: 12px;
+            border-top: 1px solid #e8edf3;
+            padding-top: 22px;
+            margin-top: 25px;
+        }
+
+        .weekly-review-cancel,
+        .weekly-review-submit {
+            display: inline-flex;
+            justify-content: center;
+            align-items: center;
+            padding: 11px 19px;
+            border-radius: 8px;
+            font-family: inherit;
+            font-size: 12px;
+            font-weight: 700;
+            text-decoration: none;
+            cursor: pointer;
+        }
+
+        .weekly-review-cancel {
+            background: #f1f5f9;
+            color: #475569;
+            border: 1px solid #e2e8f0;
+        }
+
+        .weekly-review-cancel:hover {
+            background: #e2e8f0;
+        }
+
+        .weekly-review-submit {
+            background: #0f766e;
+            color: #fff;
+            border: 1px solid #0f766e;
+        }
+
+        .weekly-review-submit:hover {
+            background: #115e59;
+        }
+
+        .weekly-review-locked {
+            margin-top: 22px;
+            padding: 23px;
+            background: #f0fdf4;
+            border: 1px solid #bbf7d0;
+            border-radius: 12px;
+        }
+
+        .weekly-review-locked h3 {
+            color: #166534;
+            font-size: 15px;
+            margin: 0 0 7px;
+        }
+
+        .weekly-review-locked p {
+            color: #166534;
+            font-size: 13px;
+            line-height: 1.7;
+            margin: 0;
+        }
+
+        @media (max-width: 700px) {
+            .weekly-review-card,
+            .weekly-review-form-card {
+                padding: 19px;
+            }
+
+            .weekly-review-header {
+                flex-direction: column;
+            }
+
+            .weekly-review-meta {
+                grid-template-columns: 1fr;
+            }
+
+            .weekly-review-actions {
+                flex-direction: column-reverse;
+                align-items: stretch;
+            }
+
+            .weekly-review-cancel,
+            .weekly-review-submit {
+                width: 100%;
+                box-sizing: border-box;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="dashboard-layout">
+    <aside class="sidebar">
+        <div class="brand">
+            <div class="brand-icon">IB</div>
+            <span>InternBridge</span>
+        </div>
+
+        <div class="sidebar-label">MENTOR WORKSPACE</div>
+
+        <nav class="sidebar-nav">
+            <a href="/mentor/dashboard" class="nav-link">
+                <span class="nav-icon">▦</span> Dashboard
+            </a>
+            <a href="/mentor/students" class="nav-link">
+                <span class="nav-icon">♙</span> Assigned Students
+            </a>
+            <a href="/mentor/tasks" class="nav-link">
+                <span class="nav-icon">✓</span> Task Management
+            </a>
+            <a href="/mentor/milestones" class="nav-link">
+                <span class="nav-icon">◆</span> Milestones
+            </a>
+            <a href="/mentor/attendance" class="nav-link">
+                <span class="nav-icon">◷</span> Attendance
+            </a>
+            <a href="/mentor/reports" class="nav-link">📝 Daily Work Reports</a>
+            <a href="/mentor/weekly-reports" class="nav-link active">📊 Weekly Work Reports</a>
+            <a href="/mentor/leave-requests" class="nav-link">🗓️ Leave Requests</a>
+            <a href="/mentor/analytics" class="nav-link">
+                <span class="nav-icon">▤</span> Analytics
+            </a>
+        </nav>
+
+        <div class="sidebar-bottom">
+            <div class="admin-profile">
+                <div class="avatar">{{ user.full_name[0]|upper }}</div>
+                <div>
+                    <strong>{{ user.full_name }}</strong>
+                    <span>Mentor Account</span>
+                </div>
+            </div>
+            <form action="/logout" method="POST">
+                <button type="submit" class="logout-button">↪ Sign out</button>
+            </form>
+        </div>
+    </aside>
+
+    <main class="main-content">
+        <header class="topbar">
+            <div>
+                <p class="breadcrumb">Mentor Workspace / Weekly Work Reports / Review</p>
+                <h2>Review Weekly Report</h2>
+            </div>
+            <span class="status-badge status-active">Account active</span>
+        </header>
+
+        <section class="weekly-review-page">
+            <a href="/mentor/weekly-reports" class="weekly-review-back">
+                Back to Weekly Reports
+            </a>
+
+            {% if error == 'feedback_required' %}
+            <div class="weekly-review-alert error">
+                Please provide feedback when requesting a revision.
+            </div>
+            {% elif error == 'invalid_status' %}
+            <div class="weekly-review-alert error">
+                Please select a valid review status.
+            </div>
+            {% elif error == 'already_reviewed' %}
+            <div class="weekly-review-alert error">
+                This report has already been reviewed.
+            </div>
+            {% endif %}
+
+            {% if success == 'reviewed' %}
+            <div class="weekly-review-alert success">
+                Your review has been submitted successfully.
+            </div>
+            {% endif %}
+
+            <section class="weekly-review-card">
+                <div class="weekly-review-header">
+                    <div>
+                        <div class="weekly-review-period-label">
+                            WEEKLY PROGRESS REPORT
+                        </div>
+                        <span class="mentor-report-date">
+                            {{ report.week_start_date.strftime('%d %B %Y') }} - {{ report.week_end_date.strftime('%d %B %Y') }}
+                        </span>
+                        <h1>
+                            {{ report.application.student.user.full_name if report.application.student.user else 'Student' }}
+                        </h1>
+                        <p>{{ report.application.internship.title }}</p>
+                    </div>
+
+                    <span class="weekly-review-status report-status-{{ report.status }}">
+                        {% if report.status == 'needs_revision' %}
+                            Needs Revision
+                        {% else %}
+                            {{ report.status|replace('_', ' ')|title }}
+                        {% endif %}
+                    </span>
+                </div>
+
+                <div class="weekly-review-divider"></div>
+
+                <div class="weekly-review-meta">
+                    <div class="weekly-review-meta-item">
+                        <span>Submitted</span>
+                        <strong>{{ report.submitted_at|india_time }}</strong>
+                    </div>
+                    <div class="weekly-review-meta-item">
+                        <span>Last Updated</span>
+                        <strong>{{ report.updated_at|india_time }}</strong>
+                    </div>
+                    {% if report.reviewed_at %}
+                    <div class="weekly-review-meta-item">
+                        <span>Reviewed</span>
+                        <strong>{{ report.reviewed_at|india_time }}</strong>
+                    </div>
+                    {% endif %}
+                </div>
+
+                <div class="weekly-review-divider"></div>
+
+                <h2 class="weekly-review-content-heading">Weekly Progress Details</h2>
+
+                <div class="weekly-review-content">
+                    <section class="weekly-review-content-section">
+                        <h3>Work Summary</h3>
+                        <p>{{ report.work_summary }}</p>
+                    </section>
+
+                    <section class="weekly-review-content-section">
+                        <h3>Achievements</h3>
+                        <p>{{ report.achievements }}</p>
+                    </section>
+
+                    <section class="weekly-review-content-section">
+                        <h3>Challenges Faced</h3>
+                        <p>{{ report.challenges or 'No challenges reported.' }}</p>
+                    </section>
+
+                    <section class="weekly-review-content-section">
+                        <h3>Next Week Plan</h3>
+                        <p>{{ report.next_week_plan or 'No next-week plan provided.' }}</p>
+                    </section>
+                </div>
+
+                {% if report.mentor_feedback %}
+                <div class="weekly-review-existing-feedback">
+                    <h3>Previous Mentor Feedback</h3>
+                    <p>{{ report.mentor_feedback }}</p>
+                </div>
+                {% endif %}
+            </section>
+
+            {% if report.status == 'submitted' %}
+            <section class="weekly-review-form-card">
+                <div class="weekly-review-form-heading">
+                    <h2>Submit Your Review</h2>
+                    <p>
+                        Evaluate the student's weekly progress and provide constructive feedback.
+                    </p>
+                </div>
+
+                <form
+                    method="POST"
+                    action="/mentor/weekly-reports/{{ report.id }}/review"
+                    class="mentor-report-review-form"
+                    id="weeklyReviewForm"
+                >
+                    <div class="weekly-review-field">
+                        <label for="status">Review Decision <span>*</span></label>
+                        <select name="status" id="status" required>
+                            <option value="reviewed">Mark as Reviewed</option>
+                            <option value="needs_revision">Request Revision</option>
+                        </select>
+                        <small class="weekly-review-help">
+                            Choose whether the submitted report is accepted or requires further improvements.
+                        </small>
+                    </div>
+
+                    <div class="weekly-review-field">
+                        <label for="mentor_feedback">
+                            Feedback
+                            <span id="feedback-required-label">(required for revision)</span>
+                        </label>
+                        <textarea
+                            name="mentor_feedback"
+                            id="mentor_feedback"
+                            rows="6"
+                            placeholder="Share your feedback, suggestions, or corrections..."
+                        ></textarea>
+                        <small class="weekly-review-help">
+                            Provide specific suggestions to help the student improve their work.
+                        </small>
+                    </div>
+
+                    <div class="weekly-review-actions">
+                        <a href="/mentor/weekly-reports" class="weekly-review-cancel">
+                            Cancel
+                        </a>
+                        <button type="submit" class="weekly-review-submit">
+                            Submit Review
+                        </button>
+                    </div>
+                </form>
+            </section>
+            {% else %}
+            <section class="weekly-review-locked">
+                <h3>Review Completed</h3>
+                <p>
+                    This report has already been reviewed. The review decision cannot be changed.
+                </p>
+            </section>
+            {% endif %}
+        </section>
+    </main>
+</div>
+</body>
+</html>

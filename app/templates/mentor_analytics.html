@@ -1,3 +1,4 @@
+﻿
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -28,13 +29,19 @@
             <a href="/mentor/tasks" class="nav-link">
                 <span class="nav-icon">✓</span> Task Management
             </a>
+            <a href="/mentor/milestones" class="nav-link">
+                <span class="nav-icon">◆</span> Milestones
+            </a>
             <a href="/mentor/attendance" class="nav-link">
                 <span class="nav-icon">◷</span> Attendance
             </a>
             <a href="/mentor/reports" class="nav-link">📝 Daily Work Reports</a>
+            <a href="/mentor/weekly-reports" class="nav-link">📊 Weekly Work Reports</a>
+            <a href="/mentor/leave-requests" class="nav-link">🗓️ Leave Requests</a>
             <a href="/mentor/analytics" class="nav-link active">
                 <span class="nav-icon">▤</span> Analytics
             </a>
+            
         </nav>
 
         <div class="sidebar-bottom">
@@ -67,7 +74,7 @@
             <div>
                 <p class="welcome-label">MENTOR INSIGHTS</p>
                 <h2>Performance Overview</h2>
-                <p>Monitor task completion, student submissions and overall progress.</p>
+                <p>Monitor task completion, student submissions, attendance and overall progress.</p>
             </div>
         </section>
 
@@ -167,78 +174,101 @@
             </p>
         </section>
 
+        <section class="content-section">
+            <div class="section-heading">
+                <div>
+                    <h2>Student Performance Comparison</h2>
+                    <p>Compare task completion, attendance and submission performance across your assigned internships.</p>
+                </div>
+            </div>
 
-<section class="content-section">
-    <div class="section-heading">
-        <div>
-            <h2>Student Performance Comparison</h2>
-            <p>Compare task completion and submission performance across your assigned students.</p>
-        </div>
-    </div>
-
-    {% if student_performance %}
-    <div class="mentor-table-wrapper">
-        <table class="mentor-table">
-            <thead>
-                <tr>
-                    <th>Student</th>
-                    <th>Internship</th>
-                    <th>Total Tasks</th>
-                    <th>Completed</th>
-                    <th>Pending</th>
-                    <th>Overdue</th>
-                    <th>On-Time Rate</th>
-                    <th>Completion</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for student in student_performance %}
-                <tr>
-                    <td>
-                        <strong>{{ student.student_name }}</strong>
-                        <br>
-                        <small>{{ student.email }}</small>
-                    </td>
-                    <td>
-                        {% if student.internships %}
-                            {% for internship in student.internships %}
-                                <span>{{ internship }}</span>{% if not loop.last %}<br>{% endif %}
-                            {% endfor %}
-                        {% else %}
-                            â€”
-                        {% endif %}
-                    </td>
-                    <td>{{ student.total_tasks }}</td>
-                    <td>
-                        <span class="analytics-badge completed-badge">
-                            {{ student.completed }}
-                        </span>
-                    </td>
-                    <td>
-                        <span class="analytics-badge pending-badge">
-                            {{ student.pending }}
-                        </span>
-                    </td>
-                    <td>
-                        <span class="analytics-badge overdue-badge">
-                            {{ student.overdue }}
-                        </span>
-                    </td>
-                    <td>{{ student.on_time_rate }}%</td>
-                    <td>
-                        <strong>{{ student.completion_percentage }}%</strong>
-                    </td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
-    </div>
+            {% if student_performance %}
+            <div class="mentor-table-wrapper">
+                <table class="mentor-table">
+                    <thead>
+                        <tr>
+                            <th>Student</th>
+                            <th>Internship</th>
+                            <th>Total Tasks</th>
+                            <th>Completed</th>
+                            <th>Pending</th>
+                            <th>Overdue</th>
+                            <th>On-Time Rate</th>
+                            <th>Task Completion</th>
+                            <th>Attendance Progress</th>
+                            <th>Late Days</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for student in student_performance %}
+                        <tr>
+                            <td>
+                                <strong>{{ student.student_name }}</strong>
+                                <br>
+                                <small>{{ student.email }}</small>
+                            </td>
+                            <td>
+                                {% if student.internships %}
+                                    {% for internship in student.internships %}
+                                        <span>{{ internship }}</span>{% if not loop.last %}<br>{% endif %}
+                                    {% endfor %}
+                                {% else %}
+                                    â€”
+                                {% endif %}
+                            </td>
+                            <td>{{ student.total_tasks }}</td>
+                            <td>
+                                <span class="analytics-badge completed-badge">
+                                    {{ student.completed }}
+                                </span>
+                            </td>
+                            <td>
+                                <span class="analytics-badge pending-badge">
+                                    {{ student.pending }}
+                                </span>
+                            </td>
+                            <td>
+                                <span class="analytics-badge overdue-badge">
+                                    {{ student.overdue }}
+                                </span>
+                            </td>
+                            <td>{{ student.on_time_rate }}%</td>
+                            <td>
+                                <strong>{{ student.completion_percentage }}%</strong>
+                            </td>
+                            
+<td>
+    {% if student.attendance_not_started %}
+        <strong>Not Started</strong>
+        <br>
+        <small>
+            Internship begins
+            {{ student.internship_start_date.strftime('%d %b %Y') }}
+        </small>
+    {% elif student.attendance_progress_available %}
+        <strong>{{ student.attendance_completion_percentage }}%</strong>
+        <br>
+        <small>
+            {{ student.attendance_fulfilled_hours }}
+            / {{ student.attendance_expected_hours }} hours
+        </small>
     {% else %}
-    <div class="empty-state">
-        <p>No students have been assigned to you yet.</p>
-    </div>
+        <small>Not available until internship start date is set</small>
     {% endif %}
-</section>
+</td>
+
+                            <td>{{ student.late_days }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="empty-state">
+                <p>No students have been assigned to you yet.</p>
+            </div>
+            {% endif %}
+        </section>
 
     </main>
 </div>

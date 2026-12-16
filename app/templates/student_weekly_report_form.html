@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>InternBridge | Weekly Work Report</title>
+    <link rel="stylesheet" href="/static/css/dashboard.css">
+    <link rel="stylesheet" href="/static/css/student.css">
+    <style>
+        .weekly-form-page {
+            max-width: 1050px;
+            margin: 0 auto;
+        }
+
+        .weekly-form-intro {
+            color: #64748b;
+            font-size: 14px;
+            line-height: 1.7;
+            margin-top: 8px;
+        }
+
+        .weekly-form-card {
+            background: #fff;
+            border: 1px solid #e2e8f0;
+            border-radius: 16px;
+            padding: 30px;
+            box-shadow: 0 4px 18px rgba(15, 23, 42, 0.04);
+        }
+
+        .weekly-form-heading {
+            margin-bottom: 25px;
+        }
+
+        .weekly-form-heading h3 {
+            color: #172b4d;
+            font-size: 19px;
+            margin: 0 0 7px;
+        }
+
+        .weekly-form-heading p {
+            color: #64748b;
+            font-size: 13px;
+            margin: 0;
+            line-height: 1.6;
+        }
+
+        .weekly-form-divider {
+            height: 1px;
+            background: #e8edf3;
+            margin: 25px 0;
+        }
+
+        .weekly-form-group {
+            margin-bottom: 23px;
+        }
+
+        .weekly-form-group label {
+            display: block;
+            color: #26364b;
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 9px;
+        }
+
+        .weekly-form-group label span {
+            color: #dc2626;
+        }
+
+        .weekly-form-group input,
+        .weekly-form-group select,
+        .weekly-form-group textarea {
+            width: 100%;
+            box-sizing: border-box;
+            border: 1px solid #dbe3ec;
+            border-radius: 9px;
+            padding: 12px 14px;
+            color: #26364b;
+            font-family: inherit;
+            font-size: 14px;
+            background: #fff;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        .weekly-form-group textarea {
+            min-height: 115px;
+            resize: vertical;
+            line-height: 1.65;
+        }
+
+        .weekly-form-group input:focus,
+        .weekly-form-group select:focus,
+        .weekly-form-group textarea:focus {
+            outline: none;
+            border-color: #0f766e;
+            box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.1);
+        }
+
+        .weekly-form-group input:disabled {
+            background: #f1f5f9;
+            color: #475569;
+            cursor: not-allowed;
+        }
+
+        .weekly-form-help {
+            display: block;
+            color: #64748b;
+            font-size: 12px;
+            line-height: 1.6;
+            margin-top: 8px;
+        }
+
+        .weekly-period-preview {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 18px;
+            padding: 18px 20px;
+            background: #f0fdfa;
+            border: 1px solid #ccfbf1;
+            border-radius: 11px;
+            margin-top: 15px;
+        }
+
+        .weekly-period-label {
+            color: #0f766e;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.7px;
+            margin-bottom: 6px;
+        }
+
+        .weekly-period-dates {
+            color: #134e4a;
+            font-size: 17px;
+            font-weight: 700;
+        }
+
+        .weekly-period-note {
+            color: #64748b;
+            font-size: 12px;
+            line-height: 1.5;
+            margin-top: 5px;
+        }
+
+        .weekly-period-tag {
+            flex-shrink: 0;
+            padding: 7px 11px;
+            border-radius: 20px;
+            background: #ccfbf1;
+            color: #115e59;
+            font-size: 11px;
+            font-weight: 700;
+        }
+
+        .weekly-writing-section {
+            margin-bottom: 27px;
+        }
+
+        .weekly-writing-title {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 7px;
+        }
+
+        .weekly-writing-title h3 {
+            color: #172b4d;
+            font-size: 16px;
+            margin: 0;
+        }
+
+        .weekly-writing-section > p {
+            color: #64748b;
+            font-size: 12px;
+            line-height: 1.6;
+            margin: 0 0 14px;
+        }
+
+        .weekly-section-number {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 27px;
+            height: 27px;
+            border-radius: 8px;
+            background: #e0f2f1;
+            color: #0f766e;
+            font-size: 12px;
+            font-weight: 700;
+            flex-shrink: 0;
+        }
+
+        .weekly-optional-tag {
+            color: #64748b;
+            font-size: 11px;
+            font-weight: 500;
+            margin-left: 5px;
+        }
+
+        .weekly-form-alert {
+            margin-bottom: 20px;
+        }
+
+        .weekly-form-actions {
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+            gap: 12px;
+            border-top: 1px solid #e8edf3;
+            padding-top: 23px;
+            margin-top: 10px;
+        }
+
+        .weekly-form-actions button {
+            cursor: pointer;
+        }
+
+        .weekly-mentor-feedback {
+            margin-bottom: 22px;
+        }
+
+        @media (max-width: 700px) {
+            .weekly-form-card {
+                padding: 19px;
+            }
+
+            .weekly-period-preview {
+                align-items: flex-start;
+                flex-direction: column;
+            }
+
+            .weekly-period-dates {
+                font-size: 15px;
+            }
+
+            .weekly-form-actions {
+                flex-direction: column-reverse;
+                align-items: stretch;
+            }
+
+            .weekly-form-actions a,
+            .weekly-form-actions button {
+                width: 100%;
+                text-align: center;
+                box-sizing: border-box;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="dashboard-layout">
+
+    <aside class="sidebar">
+        <div class="brand">
+            <div class="brand-icon">IB</div>
+            <span>InternBridge</span>
+        </div>
+
+        <div class="sidebar-label">STUDENT WORKSPACE</div>
+
+        <nav class="sidebar-nav">
+            <a href="/dashboard" class="nav-link">▦ Dashboard</a>
+            <a href="/student/internships" class="nav-link">▤ Browse Internships</a>
+            <a href="/student/applications" class="nav-link">▣ My Applications</a>
+            <a href="/student/resumes" class="nav-link">📄 My Resumes</a>
+            <a href="/student/tasks" class="nav-link">📋 My Tasks</a>
+            <a href="/student/milestones" class="nav-link">◆ My Milestones</a>
+            <a href="/student/attendance" class="nav-link">◷ My Attendance</a>
+            <a href="/student/reports" class="nav-link">📝 Daily Work Reports</a>
+            <a href="/student/weekly-reports" class="nav-link active">📊 Weekly Work Reports</a>
+            <a href="/student/leave" class="nav-link">🗓️ Leave Management</a>
+        </nav>
+
+        <div class="sidebar-bottom">
+            <div class="admin-profile">
+                <div class="avatar">
+                    {{ user.full_name[0]|upper }}
+                </div>
+                <div>
+                    <strong>{{ user.full_name }}</strong>
+                    <span>Student</span>
+                </div>
+            </div>
+
+            <form action="/logout" method="POST">
+                <button type="submit" class="logout-button">
+                    ↪ Sign out
+                </button>
+            </form>
+        </div>
+    </aside>
+
+    <main class="main-content">
+
+        <header class="topbar">
+            <div>
+                <span>Student Workspace / Weekly Work Reports / {% if report %}Edit{% else %}New{% endif %}</span>
+                <h2>{% if report %}Revise Weekly Report{% else %}Submit Weekly Report{% endif %}</h2>
+            </div>
+            <div class="account-status">Account active</div>
+        </header>
+
+        <section class="student-welcome">
+            <div>
+                <span class="section-eyebrow">WEEKLY PROGRESS TRACKER</span>
+                <h1>{% if report %}Update Your Weekly Report{% else %}Record Your Weekly Progress{% endif %}</h1>
+                <p class="weekly-form-intro">
+                    Document your internship activities, accomplishments, challenges,
+                    and goals to keep your mentor informed about your progress.
+                </p>
+            </div>
+
+            <a href="/student/weekly-reports" class="student-secondary-button">
+                Back to Reports
+            </a>
+        </section>
+
+        {% if error %}
+        <div class="student-alert error weekly-form-alert">
+            {% if error == 'invalid_application' %}
+                Please select a valid active internship.
+            {% elif error == 'future_date' %}
+                You cannot submit a report for a future week.
+            {% elif error == 'duplicate' %}
+                A weekly report already exists for this internship and week.
+            {% elif error == 'required_fields' %}
+                Please complete all required fields.
+            {% else %}
+                Unable to process your weekly report. Please try again.
+            {% endif %}
+        </div>
+        {% endif %}
+
+        {% if report and report.mentor_feedback %}
+        <div class="student-report-feedback weekly-mentor-feedback">
+            <h3>Mentor Feedback</h3>
+            <p>{{ report.mentor_feedback }}</p>
+        </div>
+        {% endif %}
+
+        <section class="student-section weekly-form-page">
+
+            <div class="weekly-form-card">
+
+                <div class="weekly-form-heading">
+                    <h3>Report Information</h3>
+                    <p>
+                        {% if report %}
+                            Review your reporting details and update the requested information.
+                        {% else %}
+                            Select your internship and reporting date before entering your weekly progress.
+                        {% endif %}
+                        Fields marked with <span style="color:#dc2626;">*</span> are required.
+                    </p>
+                </div>
+
+                <form
+                    action="{% if report %}/student/weekly-reports/{{ report.id }}/edit{% else %}/student/weekly-reports/new{% endif %}"
+                    method="POST"
+                    class="student-daily-report-form"
+                    id="weeklyReportForm"
+                >
+
+                    {% if report %}
+
+                    <div class="weekly-form-group">
+                        <label>Internship</label>
+                        <input
+                            type="text"
+                            value="{{ report.application.internship.title }}"
+                            disabled
+                        >
+                    </div>
+
+                    <div class="weekly-form-group">
+                        <label>Reporting Week</label>
+                        <input
+                            type="text"
+                            value="{{ report.week_start_date.strftime('%d %b %Y') }} - {{ report.week_end_date.strftime('%d %b %Y') }}"
+                            disabled
+                        >
+                        <small class="weekly-form-help">
+                            Your reporting week remains unchanged when revising a report.
+                        </small>
+                    </div>
+
+                    {% else %}
+
+                    <div class="weekly-form-group">
+                        <label for="application_id">Select Internship <span>*</span></label>
+                        <select id="application_id" name="application_id" required>
+                            <option value="">Choose your internship</option>
+                            {% for application in applications %}
+                            <option value="{{ application.id }}">
+                                {{ application.internship.title }} -
+                                {{ application.internship.company.company_name }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                        <small class="weekly-form-help">
+                            Select the internship for which you are submitting this report.
+                        </small>
+                    </div>
+
+                    <div class="weekly-form-group">
+                        <label for="week_date">Select Any Date in Reporting Week <span>*</span></label>
+                        <input
+                            type="date"
+                            id="week_date"
+                            name="week_date"
+                            max="{{ today }}"
+                            value="{{ today }}"
+                            required
+                        >
+                        <small class="weekly-form-help">
+                            Choose any date from the week you are reporting. The reporting period is automatically calculated from Monday to Sunday.
+                        </small>
+
+                        <div class="weekly-period-preview" id="weeklyPeriodPreview">
+                            <div>
+                                <div class="weekly-period-label">YOUR REPORTING PERIOD</div>
+                                <div class="weekly-period-dates" id="weeklyPeriodDates">
+                                    Calculating reporting week...
+                                </div>
+                                <div class="weekly-period-note">
+                                    Your selected date determines the Monday–Sunday reporting period.
+                                </div>
+                            </div>
+                            <span class="weekly-period-tag">7 DAYS</span>
+                        </div>
+                    </div>
+
+                    {% endif %}
+
+                    <div class="weekly-form-divider"></div>
+
+                    <div class="weekly-form-heading">
+                        <h3>Weekly Progress Details</h3>
+                        <p>
+                            Provide clear and meaningful information about your internship activities.
+                        </p>
+                    </div>
+
+                    <div class="weekly-writing-section">
+                        <div class="weekly-writing-title">
+                            <span class="weekly-section-number">01</span>
+                            <h3>Work Summary <span style="color:#dc2626;">*</span></h3>
+                        </div>
+                        <p>
+                            Explain the activities, responsibilities, and tasks you worked on during the week.
+                        </p>
+                        <div class="weekly-form-group">
+                            <textarea
+                                id="work_summary"
+                                name="work_summary"
+                                rows="5"
+                                placeholder="Summarize the work you performed throughout the week..."
+                                required
+                            >{{ report.work_summary if report else '' }}</textarea>
+                        </div>
+                    </div>
+
+                    <div class="weekly-writing-section">
+                        <div class="weekly-writing-title">
+                            <span class="weekly-section-number">02</span>
+                            <h3>Achievements <span style="color:#dc2626;">*</span></h3>
+                        </div>
+                        <p>
+                            Highlight completed tasks, milestones, accomplishments, and new skills you developed.
+                        </p>
+                        <div class="weekly-form-group">
+                            <textarea
+                                id="achievements"
+                                name="achievements"
+                                rows="5"
+                                placeholder="Describe completed tasks, accomplishments, and skills you developed..."
+                                required
+                            >{{ report.achievements if report else '' }}</textarea>
+                        </div>
+                    </div>
+
+                    <div class="weekly-writing-section">
+                        <div class="weekly-writing-title">
+                            <span class="weekly-section-number">03</span>
+                            <h3>
+                                Challenges Faced
+                                <span class="weekly-optional-tag">Optional</span>
+                            </h3>
+                        </div>
+                        <p>
+                            Mention technical difficulties, blockers, or areas where you need mentor support.
+                        </p>
+                        <div class="weekly-form-group">
+                            <textarea
+                                id="challenges"
+                                name="challenges"
+                                rows="4"
+                                placeholder="Mention difficulties, blockers, or areas where you need support..."
+                            >{{ report.challenges if report and report.challenges else '' }}</textarea>
+                        </div>
+                    </div>
+
+                    <div class="weekly-writing-section">
+                        <div class="weekly-writing-title">
+                            <span class="weekly-section-number">04</span>
+                            <h3>
+                                Next Week's Plan
+                                <span class="weekly-optional-tag">Optional</span>
+                            </h3>
+                        </div>
+                        <p>
+                            Describe your upcoming tasks, learning goals, and planned activities.
+                        </p>
+                        <div class="weekly-form-group">
+                            <textarea
+                                id="next_week_plan"
+                                name="next_week_plan"
+                                rows="4"
+                                placeholder="Describe your goals and planned activities for next week..."
+                            >{{ report.next_week_plan if report and report.next_week_plan else '' }}</textarea>
+                        </div>
+                    </div>
+
+                    <div class="weekly-form-actions">
+                        <a href="/student/weekly-reports" class="student-secondary-button">
+                            Cancel
+                        </a>
+
+                        <button type="submit" class="student-primary-button">
+                            {% if report %}Resubmit Report{% else %}Submit Weekly Report{% endif %}
+                        </button>
+                    </div>
+
+                </form>
+
+            </div>
+
+        </section>
+
+    </main>
+</div>
+
+<script>
+(function () {
+    const dateInput = document.getElementById("week_date");
+    const periodDates = document.getElementById("weeklyPeriodDates");
+    const form = document.getElementById("weeklyReportForm");
+
+    function formatDate(date) {
+        return date.toLocaleDateString("en-GB", {
+            day: "2-digit",
+            month: "short",
+            year: "numeric"
+        });
+    }
+
+    function updateReportingPeriod() {
+        if (!dateInput || !periodDates || !dateInput.value) {
+            return;
+        }
+
+        const selectedDate = new Date(dateInput.value + "T12:00:00");
+
+        if (Number.isNaN(selectedDate.getTime())) {
+            periodDates.textContent = "Select a valid date";
+            return;
+        }
+
+        const monday = new Date(selectedDate);
+        const day = monday.getDay();
+        const difference = day === 0 ? -6 : 1 - day;
+
+        monday.setDate(monday.getDate() + difference);
+
+        const sunday = new Date(monday);
+        sunday.setDate(monday.getDate() + 6);
+
+        periodDates.textContent =
+            formatDate(monday) + " – " + formatDate(sunday);
+    }
+
+    if (dateInput) {
+        dateInput.addEventListener("change", updateReportingPeriod);
+        updateReportingPeriod();
+    }
+
+    if (form) {
+        const requiredFields = form.querySelectorAll("[required]");
+
+        requiredFields.forEach(function (field) {
+            field.addEventListener("invalid", function () {
+                field.setCustomValidity("Please fill in this field.");
+            });
+
+            field.addEventListener("input", function () {
+                field.setCustomValidity("");
+            });
+
+            field.addEventListener("change", function () {
+                field.setCustomValidity("");
+            });
+        });
+    }
+})();
+</script>
+
+</body>
+</html>

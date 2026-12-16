@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>InternBridge | My Milestones</title>
+    <link rel="stylesheet" href="/static/css/dashboard.css">
+    <link rel="stylesheet" href="/static/css/student.css">
+    <style>
+        .milestone-overview {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 18px;
+            margin: 24px 0 30px;
+        }
+
+        .milestone-stat-card {
+            padding: 21px;
+            background: #ffffff;
+            border: 1px solid #e5eaf1;
+            border-radius: 13px;
+            box-shadow: 0 3px 12px rgba(15, 23, 42, 0.04);
+        }
+
+        .milestone-stat-label {
+            color: #718096;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .milestone-stat-value {
+            display: block;
+            margin-top: 10px;
+            color: #172b4d;
+            font-size: 29px;
+            font-weight: 750;
+        }
+
+        .milestone-stat-description {
+            display: block;
+            margin-top: 7px;
+            color: #718096;
+            font-size: 12px;
+        }
+
+        .milestone-stat-card.completed {
+            border-top: 3px solid #0f766e;
+        }
+
+        .milestone-stat-card.progress {
+            border-top: 3px solid #3b82f6;
+        }
+
+        .milestone-progress-panel {
+            margin-bottom: 28px;
+            padding: 23px;
+            background: #ffffff;
+            border: 1px solid #e5eaf1;
+            border-radius: 13px;
+        }
+
+        .milestone-progress-heading {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 13px;
+            color: #172b4d;
+            font-size: 14px;
+            font-weight: 700;
+        }
+
+        .milestone-progress-track {
+            height: 10px;
+            overflow: hidden;
+            background: #e9eef5;
+            border-radius: 20px;
+        }
+
+        .milestone-progress-fill {
+            height: 100%;
+            background: #0f766e;
+            border-radius: 20px;
+            transition: width 0.3s ease;
+        }
+
+        .milestone-progress-note {
+            margin: 10px 0 0;
+            color: #718096;
+            font-size: 12px;
+        }
+
+        .milestone-history-heading {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 16px;
+            flex-wrap: wrap;
+            margin-bottom: 22px;
+        }
+
+        .milestone-history-heading h2 {
+            margin: 0 0 7px;
+            color: #172b4d;
+            font-size: 21px;
+        }
+
+        .milestone-history-heading p {
+            margin: 0;
+            color: #718096;
+            font-size: 14px;
+        }
+
+        .milestone-card {
+            padding: 25px;
+            background: #ffffff;
+            border: 1px solid #e5eaf1;
+            border-radius: 14px;
+            box-shadow: 0 3px 12px rgba(15, 23, 42, 0.04);
+        }
+
+        .milestone-card + .milestone-card {
+            margin-top: 20px;
+        }
+
+        .milestone-card-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+
+        .milestone-company {
+            color: #0f766e;
+            font-size: 12px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .milestone-card-top h3 {
+            margin: 7px 0;
+            color: #172b4d;
+            font-size: 20px;
+        }
+
+        .milestone-description {
+            margin: 13px 0 0;
+            color: #526176;
+            font-size: 13px;
+            line-height: 1.8;
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+        }
+
+        .milestone-status {
+            display: inline-block;
+            padding: 7px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .milestone-status-pending {
+            background: #fff7ed;
+            color: #c2410c;
+        }
+
+        .milestone-status-in_progress {
+            background: #eff6ff;
+            color: #1d4ed8;
+        }
+
+        .milestone-status-completed {
+            background: #ecfdf5;
+            color: #047857;
+        }
+
+        .milestone-details {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 17px;
+            margin-top: 23px;
+            padding-top: 19px;
+            border-top: 1px solid #edf0f4;
+        }
+
+        .milestone-detail-item span {
+            display: block;
+            margin-bottom: 6px;
+            color: #718096;
+            font-size: 12px;
+        }
+
+        .milestone-detail-item strong {
+            color: #172b4d;
+            font-size: 13px;
+        }
+
+        .milestone-empty-state {
+            padding: 48px 24px;
+            text-align: center;
+            background: #ffffff;
+            border: 1px dashed #cbd5e1;
+            border-radius: 14px;
+        }
+
+        .milestone-empty-state h3 {
+            margin: 0 0 10px;
+            color: #172b4d;
+            font-size: 20px;
+        }
+
+        .milestone-empty-state p {
+            max-width: 520px;
+            margin: 0 auto;
+            color: #718096;
+            font-size: 14px;
+            line-height: 1.8;
+        }
+
+        @media (max-width: 900px) {
+            .milestone-overview {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+        @media (max-width: 650px) {
+            .milestone-overview,
+            .milestone-details {
+                grid-template-columns: 1fr;
+            }
+
+            .milestone-card {
+                padding: 18px;
+            }
+
+            .milestone-card-top {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="dashboard-layout">
+
+    <aside class="sidebar">
+        <div class="brand">
+            <div class="brand-icon">IB</div>
+            <span>InternBridge</span>
+        </div>
+
+        <div class="sidebar-label">STUDENT WORKSPACE</div>
+
+        <nav class="sidebar-nav">
+            <a href="/dashboard" class="nav-link">▦ Dashboard</a>
+            <a href="/student/internships" class="nav-link">▤ Browse Internships</a>
+            <a href="/student/applications" class="nav-link">▣ My Applications</a>
+            <a href="/student/resumes" class="nav-link">📄 My Resumes</a>
+            <a href="/student/tasks" class="nav-link">📋 My Tasks</a>
+            <a href="/student/milestones" class="nav-link active">◆ My Milestones</a>
+            <a href="/student/attendance" class="nav-link">◷ My Attendance</a>
+            <a href="/student/reports" class="nav-link">📝 Daily Work Reports</a>
+            <a href="/student/weekly-reports" class="nav-link">📊 Weekly Work Reports</a>
+            <a href="/student/leave" class="nav-link">🗓️ Leave Management</a>
+        </nav>
+
+        <div class="sidebar-bottom">
+            <div class="admin-profile">
+                <div class="avatar">
+                    {{ user.full_name[0]|upper }}
+                </div>
+                <div>
+                    <strong>{{ user.full_name }}</strong>
+                    <span>Student</span>
+                </div>
+            </div>
+
+            <form action="/logout" method="POST">
+                <button type="submit" class="logout-button">
+                    ↪ Sign out
+                </button>
+            </form>
+        </div>
+    </aside>
+
+    <main class="main-content">
+
+        <header class="topbar">
+            <div>
+                <span>Student Workspace / My Milestones</span>
+                <h2>My Milestones</h2>
+            </div>
+            <div class="account-status">Account active</div>
+        </header>
+
+        <section class="student-welcome">
+            <div>
+                <span class="section-eyebrow">INTERNSHIP PROGRESS</span>
+                <h1>My Internship Milestones</h1>
+                <p>View the goals assigned by your mentor and track your progress throughout your internship.</p>
+            </div>
+        </section>
+
+        <section class="milestone-overview">
+
+            <div class="milestone-stat-card">
+                <span class="milestone-stat-label">Total Milestones</span>
+                <strong class="milestone-stat-value">{{ total_milestones }}</strong>
+                <span class="milestone-stat-description">Goals assigned by your mentor</span>
+            </div>
+
+            <div class="milestone-stat-card progress">
+                <span class="milestone-stat-label">In Progress</span>
+                <strong class="milestone-stat-value">{{ milestones|selectattr('status', 'equalto', 'in_progress')|list|length }}</strong>
+                <span class="milestone-stat-description">Currently being worked on</span>
+            </div>
+
+            <div class="milestone-stat-card completed">
+                <span class="milestone-stat-label">Completed</span>
+                <strong class="milestone-stat-value">{{ completed_milestones }}</strong>
+                <span class="milestone-stat-description">Successfully achieved</span>
+            </div>
+
+        </section>
+
+        <section class="milestone-progress-panel">
+            <div class="milestone-progress-heading">
+                <span>Overall Milestone Completion</span>
+                <span>{{ milestone_completion_percentage }}%</span>
+            </div>
+
+            <div class="milestone-progress-track">
+                <div
+                    class="milestone-progress-fill"
+                    style="width: {{ milestone_completion_percentage }}%;"
+                ></div>
+            </div>
+
+            <p class="milestone-progress-note">
+                {{ completed_milestones }} of {{ total_milestones }} milestones completed.
+            </p>
+        </section>
+
+        <section class="student-section">
+
+            <div class="milestone-history-heading">
+                <div>
+                    <h2>Assigned Milestones</h2>
+                    <p>Review your internship goals, deadlines, and completion status.</p>
+                </div>
+
+                <span class="student-count">
+                    {{ total_milestones }}
+                    {% if total_milestones == 1 %}Milestone{% else %}Milestones{% endif %}
+                </span>
+            </div>
+
+            {% if milestones %}
+
+                {% for milestone in milestones %}
+
+                <article class="milestone-card">
+
+                    <div class="milestone-card-top">
+                        <div>
+                            <span class="milestone-company">
+                                {{ milestone.application.internship.company.company_name }}
+                            </span>
+                            <h3>{{ milestone.title }}</h3>
+                        </div>
+
+                        <span class="milestone-status milestone-status-{{ milestone.status }}">
+                            {{ milestone.status.replace('_', ' ')|title }}
+                        </span>
+                    </div>
+
+                    {% if milestone.description %}
+                    <p class="milestone-description">{{ milestone.description }}</p>
+                    {% endif %}
+
+                    <div class="milestone-details">
+
+                        <div class="milestone-detail-item">
+                            <span>Internship</span>
+                            <strong>{{ milestone.application.internship.title }}</strong>
+                        </div>
+
+                        <div class="milestone-detail-item">
+                            <span>Target Date</span>
+                            <strong>{{ milestone.target_date.strftime('%d %b %Y') }}</strong>
+                        </div>
+
+                        <div class="milestone-detail-item">
+                            <span>Created On</span>
+                            <strong>{{ milestone.created_at|india_time('%d %b %Y') }}</strong>
+                        </div>
+
+                        <div class="milestone-detail-item">
+                            <span>Completed On</span>
+                            <strong>
+                                {{ milestone.completed_at|india_time('%d %b %Y') if milestone.completed_at else 'Not completed' }}
+                            </strong>
+                        </div>
+
+                    </div>
+
+                </article>
+
+                {% endfor %}
+
+            {% else %}
+
+                <div class="milestone-empty-state">
+                    <h3>No Milestones Assigned Yet</h3>
+                    <p>Your mentor has not assigned any internship milestones yet. Once milestones are assigned, you will be able to view their descriptions, target dates, and progress here.</p>
+                </div>
+
+            {% endif %}
+
+        </section>
+
+    </main>
+</div>
+</body>
+</html>

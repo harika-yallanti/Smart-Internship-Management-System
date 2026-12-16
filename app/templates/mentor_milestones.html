@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>InternBridge | Milestone Tracking</title>
+    <link rel="stylesheet" href="/static/css/dashboard.css">
+    <link rel="stylesheet" href="/static/css/mentor.css">
+</head>
+<body>
+<div class="dashboard-layout">
+    <aside class="sidebar">
+        <div class="brand">
+            <div class="brand-icon">IB</div>
+            <span>InternBridge</span>
+        </div>
+
+        <div class="sidebar-label">MENTOR WORKSPACE</div>
+
+        <nav class="sidebar-nav">
+            <a href="/mentor/dashboard" class="nav-link">
+                <span class="nav-icon">▦</span> Dashboard
+            </a>
+            <a href="/mentor/students" class="nav-link">
+                <span class="nav-icon">♙</span> Assigned Students
+            </a>
+            <a href="/mentor/tasks" class="nav-link">
+                <span class="nav-icon">✓</span> Task Management
+            </a>
+            <a href="/mentor/milestones" class="nav-link active">
+                <span class="nav-icon">◆</span> Milestones
+            </a>
+            <a href="/mentor/attendance" class="nav-link">
+                <span class="nav-icon">◷</span> Attendance
+            </a>
+            <a href="/mentor/reports" class="nav-link">📝 Daily Work Reports</a>
+            <a href="/mentor/weekly-reports" class="nav-link">📊 Weekly Work Reports</a>
+            <a href="/mentor/leave-requests" class="nav-link">🗓️ Leave Requests</a>
+            <a href="/mentor/analytics" class="nav-link">
+                <span class="nav-icon">▤</span> Analytics
+            </a>
+        </nav>
+
+        <div class="sidebar-bottom">
+            <div class="admin-profile">
+                <div class="avatar">{{ user.full_name[0]|upper }}</div>
+                <div>
+                    <strong>{{ user.full_name }}</strong>
+                    <span>Mentor Account</span>
+                </div>
+            </div>
+
+            <form action="/logout" method="POST">
+                <button type="submit" class="logout-button">↪ Sign out</button>
+            </form>
+        </div>
+    </aside>
+
+    <main class="main-content">
+        <header class="topbar">
+            <div>
+                <span class="topbar-label">MENTOR WORKSPACE</span>
+                <h1>Milestone Tracking</h1>
+            </div>
+            <div class="topbar-user">{{ user.full_name }}</div>
+        </header>
+
+        <section class="welcome-section">
+            <div>
+                <p class="welcome-label">PROGRESS TRACKING</p>
+                <h2>Internship Milestones</h2>
+                <p>Set important goals and monitor student progress throughout the internship.</p>
+            </div>
+            <a href="/mentor/milestones/new" class="task-primary-button">+ Create New Milestone</a>
+        </section>
+
+        {% if success == 'created' %}
+        <div class="task-alert task-alert-success">
+            Milestone created successfully.
+        </div>
+        {% elif success == 'updated' %}
+        <div class="task-alert task-alert-success">
+            Milestone updated successfully.
+        </div>
+        {% endif %}
+
+        {% if error %}
+        <div class="task-alert task-alert-error">
+            {% if error == 'not_found' %}
+                Milestone not found or you do not have permission to access it.
+            {% elif error == 'required_fields' %}
+                Please enter a milestone title.
+            {% elif error == 'title_too_long' %}
+                Milestone title cannot exceed 200 characters.
+            {% elif error == 'invalid_status' %}
+                Please select a valid milestone status.
+            {% else %}
+                Unable to process the milestone. Please try again.
+            {% endif %}
+        </div>
+        {% endif %}
+
+        <section class="summary-grid">
+            <div class="summary-card">
+                <span class="summary-title">Total Milestones</span>
+                <h2>{{ milestones|length }}</h2>
+                <p>Milestones created by you</p>
+            </div>
+            <div class="summary-card">
+                <span class="summary-title">Pending</span>
+                <h2>{{ milestones|selectattr('status', 'equalto', 'pending')|list|length }}</h2>
+                <p>Waiting to be started</p>
+            </div>
+            <div class="summary-card">
+                <span class="summary-title">In Progress</span>
+                <h2>{{ milestones|selectattr('status', 'equalto', 'in_progress')|list|length }}</h2>
+                <p>Currently being worked on</p>
+            </div>
+            <div class="summary-card">
+                <span class="summary-title">Completed</span>
+                <h2>{{ milestones|selectattr('status', 'equalto', 'completed')|list|length }}</h2>
+                <p>Successfully achieved</p>
+            </div>
+        </section>
+
+        <section class="content-section">
+            <div class="section-heading">
+                <div>
+                    <h2>All Milestones</h2>
+                    <p>Track goals assigned to students under your mentorship.</p>
+                </div>
+            </div>
+
+            {% if milestones %}
+            <div class="mentor-task-list">
+                {% for milestone in milestones %}
+                <article class="mentor-task-card">
+                    <div class="mentor-task-header">
+                        <div>
+                            <h3>{{ milestone.title }}</h3>
+                            <p>{{ milestone.description or 'No additional description provided.' }}</p>
+                        </div>
+                        <span class="task-status status-{{ milestone.status }}">
+                            {{ milestone.status.replace('_', ' ')|title }}
+                        </span>
+                    </div>
+
+                    <div class="mentor-task-details">
+                        <div>
+                            <span>Assigned Student</span>
+                            <strong>{{ milestone.application.student.user.full_name }}</strong>
+                        </div>
+                        <div>
+                            <span>Internship</span>
+                            <strong>{{ milestone.application.internship.title }}</strong>
+                        </div>
+                        <div>
+                            <span>Target Date</span>
+                            <strong>{{ milestone.target_date.strftime('%d %b %Y') }}</strong>
+                        </div>
+                        <div>
+                            <span>Completed On</span>
+                            <strong>
+                                {{ milestone.completed_at.strftime('%d %b %Y') if milestone.completed_at else 'Not completed' }}
+                            </strong>
+                        </div>
+                    </div>
+
+                    <div class="mentor-task-footer">
+                        <span>Milestone #{{ milestone.id }}</span>
+                        <span>Created {{ milestone.created_at.strftime('%d %b %Y') if milestone.created_at else '' }}</span>
+                    </div>
+
+                    <div class="mentor-task-actions">
+                        <a href="/mentor/milestones/{{ milestone.id }}/edit" class="task-primary-button">
+                            Update Milestone
+                        </a>
+                    </div>
+                </article>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="empty-state">
+                <h3>No milestones created yet</h3>
+                <p>Create milestones to define important internship goals for your students.</p>
+                <a href="/mentor/milestones/new" class="task-primary-button">Create Your First Milestone</a>
+            </div>
+            {% endif %}
+        </section>
+
+        <footer class="dashboard-footer">
+            InternBridge - Smart Internship Management System
+        </footer>
+    </main>
+</div>
+</body>
+</html>

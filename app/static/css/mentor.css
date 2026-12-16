@@ -1405,3 +1405,79 @@
         text-align: center;
     }
 }
+
+
+.status-pill.status-pending {
+    background: #fef3c7;
+    color: #92400e !important;
+}
+
+.status-pill.status-approved {
+    background: #dcfce7;
+    color: #166534 !important;
+}
+
+.status-pill.status-rejected {
+    background: #fee2e2;
+    color: #b91c1c !important;
+}
+
+.mentor-leave-review-form {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    min-width: 170px;
+}
+
+.mentor-leave-review-form textarea {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 9px 10px;
+    border: 1px solid #cbd5e1;
+    border-radius: 7px;
+    color: #172b4d;
+    font: inherit;
+    font-size: 12px;
+    resize: vertical;
+}
+
+.mentor-leave-review-form textarea:focus {
+    outline: none;
+    border-color: #0f766e;
+    box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.1);
+}
+
+.mentor-leave-review-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+}
+
+.mentor-leave-review-actions button {
+    padding: 8px 11px;
+    border: 1px solid transparent;
+    border-radius: 7px;
+    color: #ffffff;
+    font-size: 12px;
+    font-weight: 650;
+    cursor: pointer;
+}
+
+.mentor-leave-review-actions button[value="approve"] {
+    background: #0f766e;
+}
+
+.mentor-leave-review-actions button[value="reject"] {
+    background: #b91c1c;
+}
+
+.mentor-leave-review-actions button:hover {
+    opacity: 0.9;
+}
+
+.mentor-attendance-table td p {
+    margin: 7px 0 0;
+    color: #64748b;
+    font-size: 11px;
+    white-space: normal;
+}

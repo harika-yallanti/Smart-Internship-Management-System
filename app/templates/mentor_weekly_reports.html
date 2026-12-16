@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>InternBridge | Weekly Work Reports</title>
+    <link rel="stylesheet" href="/static/css/dashboard.css">
+    <link rel="stylesheet" href="/static/css/mentor.css">
+    <style>
+        .weekly-mentor-page {
+            max-width: 1250px;
+            margin: 0 auto;
+        }
+
+        .weekly-mentor-intro {
+            color: #64748b;
+            font-size: 14px;
+            line-height: 1.7;
+        }
+
+        .weekly-mentor-summary {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 18px;
+            margin: 25px 0 32px;
+        }
+
+        .weekly-mentor-stat {
+            background: #fff;
+            border: 1px solid #e2e8f0;
+            border-radius: 13px;
+            padding: 21px;
+            box-shadow: 0 3px 14px rgba(15, 23, 42, 0.035);
+        }
+
+        .weekly-mentor-stat-label {
+            color: #64748b;
+            font-size: 12px;
+            font-weight: 600;
+            margin-bottom: 12px;
+        }
+
+        .weekly-mentor-stat-value {
+            color: #172b4d;
+            font-size: 29px;
+            font-weight: 750;
+            line-height: 1.2;
+        }
+
+        .weekly-mentor-stat-description {
+            color: #94a3b8;
+            font-size: 11px;
+            margin-top: 8px;
+        }
+
+        .weekly-mentor-section {
+            margin-top: 25px;
+        }
+
+        .weekly-mentor-section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .weekly-mentor-section-header h2 {
+            color: #172b4d;
+            font-size: 20px;
+            margin: 0 0 6px;
+        }
+
+        .weekly-mentor-section-header p {
+            color: #64748b;
+            font-size: 13px;
+            margin: 0;
+            line-height: 1.6;
+        }
+
+        .weekly-mentor-count {
+            flex-shrink: 0;
+            padding: 8px 13px;
+            border-radius: 20px;
+            background: #f1f5f9;
+            color: #475569;
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .weekly-mentor-list {
+            display: flex;
+            flex-direction: column;
+            gap: 17px;
+        }
+
+        .weekly-mentor-card {
+            background: #fff;
+            border: 1px solid #e2e8f0;
+            border-radius: 14px;
+            padding: 23px;
+            box-shadow: 0 3px 14px rgba(15, 23, 42, 0.035);
+            transition: box-shadow 0.2s, border-color 0.2s;
+        }
+
+        .weekly-mentor-card:hover {
+            border-color: #cbd5e1;
+            box-shadow: 0 7px 20px rgba(15, 23, 42, 0.07);
+        }
+
+        .weekly-mentor-card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 18px;
+        }
+
+        .weekly-mentor-period-label {
+            color: #0f766e;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.6px;
+            margin-bottom: 9px;
+        }
+
+        .weekly-mentor-student {
+            color: #172b4d;
+            font-size: 18px;
+            font-weight: 700;
+            margin: 0 0 6px;
+        }
+
+        .weekly-mentor-internship {
+            color: #64748b;
+            font-size: 13px;
+            line-height: 1.5;
+            margin: 0;
+        }
+
+        .weekly-mentor-status {
+            flex-shrink: 0;
+            display: inline-flex;
+            align-items: center;
+            padding: 7px 11px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .weekly-mentor-status.report-status-submitted {
+            background: #fff7ed;
+            color: #c2410c;
+        }
+
+        .weekly-mentor-status.report-status-reviewed {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .weekly-mentor-status.report-status-needs_revision {
+            background: #fef2f2;
+            color: #b91c1c;
+        }
+
+        .weekly-mentor-divider {
+            height: 1px;
+            background: #edf1f5;
+            margin: 19px 0;
+        }
+
+        .weekly-mentor-preview {
+            padding: 16px 18px;
+            background: #f8fafc;
+            border: 1px solid #edf1f5;
+            border-radius: 10px;
+        }
+
+        .weekly-mentor-preview h4 {
+            color: #334155;
+            font-size: 12px;
+            margin: 0 0 8px;
+        }
+
+        .weekly-mentor-preview p {
+            color: #64748b;
+            font-size: 13px;
+            line-height: 1.7;
+            margin: 0;
+            overflow-wrap: anywhere;
+        }
+
+        .weekly-mentor-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            margin-top: 19px;
+        }
+
+        .weekly-mentor-submitted {
+            color: #94a3b8;
+            font-size: 12px;
+        }
+
+        .weekly-mentor-action {
+            display: inline-flex;
+            justify-content: center;
+            align-items: center;
+            padding: 10px 17px;
+            border-radius: 8px;
+            background: #0f766e;
+            color: #fff;
+            text-decoration: none;
+            font-size: 12px;
+            font-weight: 700;
+            transition: background 0.2s;
+        }
+
+        .weekly-mentor-action:hover {
+            background: #115e59;
+        }
+
+        .weekly-mentor-alert {
+            margin: 20px 0;
+            padding: 13px 16px;
+            border-radius: 9px;
+            font-size: 13px;
+            line-height: 1.6;
+            background: #fef2f2;
+            color: #b91c1c;
+            border: 1px solid #fecaca;
+        }
+
+        .weekly-mentor-empty {
+            text-align: center;
+            padding: 55px 25px;
+            border: 1px dashed #cbd5e1;
+            border-radius: 14px;
+            background: #fff;
+        }
+
+        .weekly-mentor-empty h3 {
+            color: #172b4d;
+            font-size: 18px;
+            margin: 0 0 9px;
+        }
+
+        .weekly-mentor-empty p {
+            max-width: 470px;
+            margin: 0 auto;
+            color: #64748b;
+            font-size: 13px;
+            line-height: 1.7;
+        }
+
+        @media (max-width: 900px) {
+            .weekly-mentor-summary {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+        @media (max-width: 600px) {
+            .weekly-mentor-summary {
+                gap: 11px;
+            }
+
+            .weekly-mentor-stat {
+                padding: 16px;
+            }
+
+            .weekly-mentor-stat-value {
+                font-size: 25px;
+            }
+
+            .weekly-mentor-card {
+                padding: 17px;
+            }
+
+            .weekly-mentor-card-header {
+                flex-direction: column;
+            }
+
+            .weekly-mentor-footer {
+                align-items: stretch;
+                flex-direction: column;
+            }
+
+            .weekly-mentor-action {
+                width: 100%;
+                box-sizing: border-box;
+            }
+
+            .weekly-mentor-section-header {
+                align-items: flex-start;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="dashboard-layout">
+    <aside class="sidebar">
+        <div class="brand">
+            <div class="brand-icon">IB</div>
+            <span>InternBridge</span>
+        </div>
+
+        <div class="sidebar-label">MENTOR WORKSPACE</div>
+
+        <nav class="sidebar-nav">
+            <a href="/mentor/dashboard" class="nav-link">
+                <span class="nav-icon">▦</span> Dashboard
+            </a>
+            <a href="/mentor/students" class="nav-link">
+                <span class="nav-icon">♙</span> Assigned Students
+            </a>
+            <a href="/mentor/tasks" class="nav-link">
+                <span class="nav-icon">✓</span> Task Management
+            </a>
+            <a href="/mentor/milestones" class="nav-link">
+                <span class="nav-icon">◆</span> Milestones
+            </a>
+            <a href="/mentor/attendance" class="nav-link">
+                <span class="nav-icon">◷</span> Attendance
+            </a>
+            <a href="/mentor/reports" class="nav-link">📝 Daily Work Reports</a>
+            <a href="/mentor/weekly-reports" class="nav-link active">📊 Weekly Work Reports</a>
+            <a href="/mentor/leave-requests" class="nav-link">🗓️ Leave Requests</a>
+            <a href="/mentor/analytics" class="nav-link">
+                <span class="nav-icon">▤</span> Analytics
+            </a>
+        </nav>
+
+        <div class="sidebar-bottom">
+            <div class="admin-profile">
+                <div class="avatar">{{ user.full_name[0]|upper }}</div>
+                <div>
+                    <strong>{{ user.full_name }}</strong>
+                    <span>Mentor Account</span>
+                </div>
+            </div>
+            <form action="/logout" method="POST">
+                <button type="submit" class="logout-button">↪ Sign out</button>
+            </form>
+        </div>
+    </aside>
+
+    <main class="main-content">
+        <header class="topbar">
+            <div>
+                <p class="breadcrumb">Mentor Workspace / Weekly Work Reports</p>
+                <h2>Weekly Work Reports</h2>
+            </div>
+            <span class="status-badge status-active">Account active</span>
+        </header>
+
+        <section class="welcome-banner">
+            <div>
+                <span class="eyebrow">INTERN PROGRESS MONITORING</span>
+                <h1>Student Weekly Reports</h1>
+                <p class="weekly-mentor-intro">
+                    Review weekly achievements, evaluate progress, and guide your assigned interns.
+                </p>
+            </div>
+        </section>
+
+        {% if request.query_params.get('error') == 'not_found' %}
+        <div class="weekly-mentor-alert">
+            The requested report was not found or is not assigned to you.
+        </div>
+        {% endif %}
+
+        <section class="weekly-mentor-summary">
+            <div class="weekly-mentor-stat">
+                <div class="weekly-mentor-stat-label">Total Reports</div>
+                <div class="weekly-mentor-stat-value">{{ total_reports }}</div>
+                <div class="weekly-mentor-stat-description">All student submissions</div>
+            </div>
+
+            <div class="weekly-mentor-stat">
+                <div class="weekly-mentor-stat-label">Pending Review</div>
+                <div class="weekly-mentor-stat-value">{{ pending_reports }}</div>
+                <div class="weekly-mentor-stat-description">Awaiting your review</div>
+            </div>
+
+            <div class="weekly-mentor-stat">
+                <div class="weekly-mentor-stat-label">Reviewed</div>
+                <div class="weekly-mentor-stat-value">{{ reviewed_reports }}</div>
+                <div class="weekly-mentor-stat-description">Completed reviews</div>
+            </div>
+
+            <div class="weekly-mentor-stat">
+                <div class="weekly-mentor-stat-label">Revision Requested</div>
+                <div class="weekly-mentor-stat-value">{{ revision_reports }}</div>
+                <div class="weekly-mentor-stat-description">Students need to make updates</div>
+            </div>
+        </section>
+
+        <section class="weekly-mentor-section">
+            <div class="weekly-mentor-section-header">
+                <div>
+                    <h2>Submitted Weekly Reports</h2>
+                    <p>Weekly reports submitted by students assigned to you.</p>
+                </div>
+                <span class="weekly-mentor-count">{{ total_reports }} Reports</span>
+            </div>
+
+            {% if reports %}
+            <div class="weekly-mentor-list">
+                {% for report in reports %}
+                <article class="weekly-mentor-card">
+                    <div class="weekly-mentor-card-header">
+                        <div>
+                            <div class="weekly-mentor-period-label">
+                                REPORTING PERIOD
+                            </div>
+                            <span class="mentor-report-date">
+                                {{ report.week_start_date.strftime('%d %b %Y') }} - {{ report.week_end_date.strftime('%d %b %Y') }}
+                            </span>
+                            <h3 class="weekly-mentor-student">
+                                {{ report.application.student.user.full_name if report.application.student.user else 'Student' }}
+                            </h3>
+                            <p class="weekly-mentor-internship">
+                                {{ report.application.internship.title }}
+                            </p>
+                        </div>
+
+                        <span class="weekly-mentor-status report-status-{{ report.status }}">
+                            {% if report.status == 'needs_revision' %}
+                                Needs Revision
+                            {% else %}
+                                {{ report.status|replace('_', ' ')|title }}
+                            {% endif %}
+                        </span>
+                    </div>
+
+                    <div class="weekly-mentor-divider"></div>
+
+                    <div class="weekly-mentor-preview">
+                        <h4>Work Summary</h4>
+                        <p>{{ report.work_summary|truncate(220) }}</p>
+                    </div>
+
+                    <div class="weekly-mentor-footer">
+                        <span class="weekly-mentor-submitted">
+                            Submitted {{ report.submitted_at|india_time }}
+                        </span>
+                        <a href="/mentor/weekly-reports/{{ report.id }}" class="weekly-mentor-action">
+                            {% if report.status == 'submitted' %}
+                                Review Report
+                            {% else %}
+                                View Report
+                            {% endif %}
+                        </a>
+                    </div>
+                </article>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="weekly-mentor-empty">
+                <h3>No Weekly Reports Yet</h3>
+                <p>
+                    Weekly reports from your assigned interns will appear here when they submit them.
+                    You can review their progress and provide feedback once reports are available.
+                </p>
+            </div>
+            {% endif %}
+        </section>
+    </main>
+</div>
+</body>
+</html>

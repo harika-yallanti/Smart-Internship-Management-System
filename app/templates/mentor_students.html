@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
@@ -28,10 +28,15 @@
             <a href="/mentor/tasks" class="nav-link">
                 <span class="nav-icon">✓</span> Task Management
             </a>
+            <a href="/mentor/milestones" class="nav-link">
+                <span class="nav-icon">◆</span> Milestones
+            </a>
             <a href="/mentor/attendance" class="nav-link">
                 <span class="nav-icon">◷</span> Attendance
             </a>
             <a href="/mentor/reports" class="nav-link">📝 Daily Work Reports</a>
+            <a href="/mentor/weekly-reports" class="nav-link">📊 Weekly Work Reports</a>
+            <a href="/mentor/leave-requests" class="nav-link">🗓️ Leave Requests</a>
             <a href="/mentor/analytics" class="nav-link">
                 <span class="nav-icon">▤</span> Analytics
             </a>
@@ -137,12 +142,13 @@
 
                     <div class="student-resume-section">
 
-{% set progress = student_progress.get(application.student.id) %}
+
+{% set progress = student_progress.get(application.id) %}
 
 <div class="student-task-progress">
     <div class="student-progress-heading">
         <div>
-            <span>Overall Task Progress</span>
+            <span>Task Progress</span>
             <strong>
                 {{ progress.completion_percentage if progress else 0 }}%
             </strong>
@@ -164,7 +170,44 @@
         <span>Submitted: {{ progress.submitted if progress else 0 }}</span>
         <span>Overdue: {{ progress.overdue if progress else 0 }}</span>
     </div>
+
+    
+<div class="student-progress-heading">
+    <div>
+        <span>Attendance Progress</span>
+        {% if progress and progress.attendance_not_started %}
+            <strong>Not Started</strong>
+        {% elif progress and progress.attendance_progress_available %}
+            <strong>{{ progress.attendance_completion_percentage }}%</strong>
+        {% else %}
+            <strong>Not available</strong>
+        {% endif %}
+    </div>
 </div>
+
+{% if progress and progress.attendance_not_started %}
+    <p>
+        Internship begins
+        {{ application.internship.start_date.strftime('%d %b %Y') }}.
+    </p>
+{% elif progress and progress.attendance_progress_available %}
+    <div class="student-progress-track">
+        <div
+            class="student-progress-fill"
+            style="width: {{ progress.attendance_completion_percentage }}%;"
+        ></div>
+    </div>
+
+    <div class="student-progress-stats">
+        <span>
+            Hours: {{ progress.attendance_fulfilled_hours }}
+            / {{ progress.attendance_expected_hours }}
+        </span>
+        <span>Late Days: {{ progress.late_days }}</span>
+    </div>
+{% else %}
+    <p>Attendance progress will be available once the internship start date is set.</p>
+{% endif %}
 
                         <div>
                             <span>Submitted Resume</span>

@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
@@ -25,9 +25,11 @@
         <a href="/student/applications" class="nav-link">▣ My Applications</a>
         <a href="/student/resumes" class="nav-link">📄 My Resumes</a>
         <a href="/student/tasks" class="nav-link">📋 My Tasks</a>
-
-            <a href="/student/attendance" class="nav-link">◷ My Attendance</a>
-            <a href="/student/reports" class="nav-link">📝 Daily Work Reports</a>
+        <a href="/student/milestones" class="nav-link">◆ My Milestones</a>
+        <a href="/student/attendance" class="nav-link">◷ My Attendance</a>
+        <a href="/student/reports" class="nav-link">📝 Daily Work Reports</a>
+        <a href="/student/weekly-reports" class="nav-link">📊 Weekly Work Reports</a>
+        <a href="/student/leave" class="nav-link">🗓️ Leave Management</a>
 </nav>
 
     <div class="sidebar-bottom">
@@ -83,6 +85,81 @@
                 </div>
                 <span class="student-count">{{ internships|length }} Opportunities</span>
             </div>
+
+<form method="GET" action="/student/internships" class="internship-filter-form">
+    <div class="internship-filter-grid">
+        <div class="internship-filter-field">
+            <label for="keyword">Keyword</label>
+            <input type="text" id="keyword" name="keyword"
+                   placeholder="Job title or description"
+                   value="{{ filters.keyword }}">
+        </div>
+
+        <div class="internship-filter-field">
+            <label for="skills">Required Skills</label>
+            <input type="text" id="skills" name="skills"
+                   placeholder="Python, SQL, Java..."
+                   value="{{ filters.skills }}">
+        </div>
+
+        <div class="internship-filter-field">
+            <label for="location">Location</label>
+            <input type="text" id="location" name="location"
+                   placeholder="Hyderabad, Remote..."
+                   value="{{ filters.location }}">
+        </div>
+
+        <div class="internship-filter-field">
+            <label for="company">Company</label>
+            <input type="text" id="company" name="company"
+                   placeholder="Company name"
+                   value="{{ filters.company }}">
+        </div>
+
+        <div class="internship-filter-field">
+            <label for="duration">Duration (months)</label>
+            <input type="number" id="duration" name="duration"
+                   min="1" step="1"
+                   placeholder="e.g. 3"
+                   value="{{ filters.duration }}">
+        </div>
+
+        <div class="internship-filter-field">
+            <label for="internship_type">Internship Type</label>
+            <select id="internship_type" name="internship_type">
+                <option value="">All Types</option>
+                <option value="Remote" {% if filters.internship_type == 'Remote' %}selected{% endif %}>Remote</option>
+                <option value="Hybrid" {% if filters.internship_type == 'Hybrid' %}selected{% endif %}>Hybrid</option>
+                <option value="On-site" {% if filters.internship_type == 'On-site' %}selected{% endif %}>On-site</option>
+            </select>
+        </div>
+
+        <div class="internship-filter-field">
+            <label for="min_stipend">Minimum Stipend (₹)</label>
+            <input type="number" id="min_stipend" name="min_stipend"
+                   min="0" step="any"
+                   placeholder="Minimum"
+                   value="{{ filters.min_stipend }}">
+        </div>
+
+        <div class="internship-filter-field">
+            <label for="max_stipend">Maximum Stipend (₹)</label>
+            <input type="number" id="max_stipend" name="max_stipend"
+                   min="0" step="any"
+                   placeholder="Maximum"
+                   value="{{ filters.max_stipend }}">
+        </div>
+    </div>
+
+    <div class="internship-filter-actions">
+        <button type="submit" class="student-primary-button">
+            Search Internships
+        </button>
+        <a href="/student/internships" class="student-secondary-button">
+            Clear Filters
+        </a>
+    </div>
+</form>
 
             {% if internships %}
             <div class="student-internship-grid">

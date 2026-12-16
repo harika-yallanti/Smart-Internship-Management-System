@@ -1,0 +1,236 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>InternBridge | Leave Management</title>
+    <link rel="stylesheet" href="/static/css/dashboard.css">
+    <link rel="stylesheet" href="/static/css/student.css">
+</head>
+<body>
+<div class="dashboard-layout">
+
+    <aside class="sidebar">
+        <div class="brand">
+            <div class="brand-icon">IB</div>
+            <span>InternBridge</span>
+        </div>
+
+        <div class="sidebar-label">STUDENT WORKSPACE</div>
+
+        <nav class="sidebar-nav">
+            <a href="/dashboard" class="nav-link">▦ Dashboard</a>
+            <a href="/student/internships" class="nav-link">▤ Browse Internships</a>
+            <a href="/student/applications" class="nav-link">▣ My Applications</a>
+            <a href="/student/resumes" class="nav-link">📄 My Resumes</a>
+            <a href="/student/tasks" class="nav-link">📋 My Tasks</a>
+            <a href="/student/milestones" class="nav-link">◆ My Milestones</a>
+            <a href="/student/attendance" class="nav-link">◷ My Attendance</a>
+            <a href="/student/reports" class="nav-link">📝 Daily Work Reports</a>
+<a href="/student/weekly-reports" class="nav-link">📊 Weekly Work Reports</a>
+            <a href="/student/leave" class="nav-link active">🗓️ Leave Management</a>
+        </nav>
+
+        <div class="sidebar-bottom">
+            <div class="admin-profile">
+                <div class="avatar">
+                    {{ user.full_name[0]|upper }}
+                </div>
+                <div>
+                    <strong>{{ user.full_name }}</strong>
+                    <span>Student</span>
+                </div>
+            </div>
+
+            <form action="/logout" method="POST">
+                <button type="submit" class="logout-button">
+                    ↪ Sign out
+                </button>
+            </form>
+        </div>
+    </aside>
+
+    <main class="main-content">
+
+        <header class="topbar">
+            <div>
+                <span>Student Workspace / Leave Management</span>
+                <h2>Leave Management</h2>
+            </div>
+            <div class="account-status">Account active</div>
+        </header>
+
+        <section class="student-welcome">
+            <div>
+                <span class="section-eyebrow">LEAVE MANAGEMENT</span>
+                <h1>Apply for Leave</h1>
+                <p>Submit leave requests for your selected internship and track mentor decisions.</p>
+            </div>
+
+            <a href="/student/attendance" class="student-secondary-button">
+                View Attendance
+            </a>
+        </section>
+
+        {% if request.query_params.get('success') == 'submitted' %}
+        <div class="student-alert">
+            Your leave request has been submitted successfully and is awaiting mentor review.
+        </div>
+        {% endif %}
+
+        {% set error = request.query_params.get('error') %}
+
+        {% if error %}
+        <div class="student-alert error">
+            {% if error == 'invalid_date' %}
+                Leave cannot be requested for a past date.
+            {% elif error == 'invalid_duration' %}
+                Please select a valid leave duration.
+            {% elif error == 'reason_required' %}
+                Please provide a reason for your leave request.
+            {% elif error == 'invalid_application' %}
+                Please select one of your active selected internships.
+            {% elif error == 'duplicate_request' %}
+                A pending or approved leave request already exists for this internship and date.
+            {% else %}
+                Unable to submit your leave request. Please try again.
+            {% endif %}
+        </div>
+        {% endif %}
+
+        <section class="student-section">
+
+            <div class="student-daily-report-form-card">
+
+                <form
+                    action="/student/leave/apply"
+                    method="POST"
+                    class="student-daily-report-form"
+                >
+
+                    <div class="student-form-group">
+                        <label for="application_id">Select Internship <span>*</span></label>
+                        <select id="application_id" name="application_id" required>
+                            <option value="">Choose your internship</option>
+                            {% for application in applications %}
+                            <option value="{{ application.id }}">
+                                {{ application.internship.title }} -
+                                {{ application.internship.company.company_name if application.internship.company else 'Company' }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="student-form-group">
+                        <label for="leave_date">Leave Date <span>*</span></label>
+                        <input
+                            type="date"
+                            id="leave_date"
+                            name="leave_date"
+                            min="{{ today }}"
+                            value="{{ today }}"
+                            required
+                        >
+                        <small>You can apply for today or a future date. Past dates are not allowed.</small>
+                    </div>
+
+                    <div class="student-form-group">
+                        <label for="duration">Leave Duration <span>*</span></label>
+                        <select id="duration" name="duration" required>
+                            <option value="">Select leave duration</option>
+                            <option value="full_day">Full Day</option>
+                            <option value="first_half">First Half (Work from 2:30 PM)</option>
+                            <option value="second_half">Second Half (Work until 2:30 PM)</option>
+                        </select>
+                    </div>
+
+                    <div class="student-form-group">
+                        <label for="reason">Reason for Leave <span>*</span></label>
+                        <textarea
+                            id="reason"
+                            name="reason"
+                            rows="5"
+                            maxlength="2000"
+                            placeholder="Explain the reason for your leave request..."
+                            required
+                        ></textarea>
+                    </div>
+
+                    <div class="student-report-form-actions">
+                        <button type="submit" class="student-primary-button">
+                            Submit Leave Request
+                        </button>
+                    </div>
+
+                </form>
+
+            </div>
+
+        </section>
+
+        <section class="student-section">
+
+            <div class="student-section-header">
+                <div>
+                    <h2>My Leave Requests</h2>
+                    <p>Review your submitted requests and mentor decisions.</p>
+                </div>
+                <span class="student-count">
+                    {{ leave_requests|length }} Requests
+                </span>
+            </div>
+
+            {% if leave_requests %}
+            <div class="student-attendance-history">
+                <div class="table-responsive">
+                    <table class="student-attendance-table">
+                        <thead>
+                            <tr>
+                                <th>Leave Date</th>
+                                <th>Internship</th>
+                                <th>Duration</th>
+                                <th>Reason</th>
+                                <th>Status</th>
+                                <th>Mentor Remarks</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for leave in leave_requests %}
+                            <tr>
+                                <td>{{ leave.leave_date.strftime('%d %b %Y') }}</td>
+                                <td>{{ leave.application.internship.title }}</td>
+                                <td>
+                                    {% if leave.duration == 'full_day' %}
+                                        Full Day
+                                    {% elif leave.duration == 'first_half' %}
+                                        First Half
+                                    {% else %}
+                                        Second Half
+                                    {% endif %}
+                                </td>
+                                <td>{{ leave.reason }}</td>
+                                <td>
+                                    <span class="student-status-badge status-{{ leave.status }}">
+                                        {{ leave.status|title }}
+                                    </span>
+                                </td>
+                                <td>{{ leave.review_remarks or '--' }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            {% else %}
+            <div class="student-empty-state">
+                <h3>No Leave Requests Yet</h3>
+                <p>Your submitted leave requests will appear here.</p>
+            </div>
+            {% endif %}
+
+        </section>
+
+    </main>
+</div>
+</body>
+</html>

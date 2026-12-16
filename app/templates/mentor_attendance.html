@@ -1,5 +1,4 @@
-﻿
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
@@ -20,20 +19,25 @@
 
         <nav class="sidebar-nav">
             <a href="/mentor/dashboard" class="nav-link">
-                <span class="nav-icon">â–¦</span> Dashboard
+                <span class="nav-icon">▦</span> Dashboard
             </a>
             <a href="/mentor/students" class="nav-link">
-                <span class="nav-icon">â™™</span> Assigned Students
+                <span class="nav-icon">♙</span> Assigned Students
             </a>
             <a href="/mentor/tasks" class="nav-link">
-                <span class="nav-icon">âœ“</span> Task Management
+                <span class="nav-icon">✓</span> Task Management
+            </a>
+            <a href="/mentor/milestones" class="nav-link">
+                <span class="nav-icon">◆</span> Milestones
             </a>
             <a href="/mentor/attendance" class="nav-link active">
-                <span class="nav-icon">â—·</span> Attendance
+                <span class="nav-icon">◷</span> Attendance
             </a>
             <a href="/mentor/reports" class="nav-link">📝 Daily Work Reports</a>
+            <a href="/mentor/weekly-reports" class="nav-link">📊 Weekly Work Reports</a>
+            <a href="/mentor/leave-requests" class="nav-link">🗓️ Leave Requests</a>
             <a href="/mentor/analytics" class="nav-link">
-                <span class="nav-icon">â–¤</span> Analytics
+                <span class="nav-icon">▤</span> Analytics
             </a>
         </nav>
 
@@ -64,7 +68,7 @@
             <div>
                 <span class="eyebrow">ATTENDANCE MANAGEMENT</span>
                 <h1>Intern Attendance</h1>
-                <p>Monitor daily attendance, check-in times, check-out times, and working hours for your assigned interns.</p>
+                <p>Monitor daily attendance, check-in times, break times, check-out times, and working hours for your assigned interns.</p>
             </div>
         </section>
 
@@ -91,37 +95,36 @@
             </div>
         </section>
 
+        <section class="mentor-attendance-filters">
+            <form method="GET" action="/mentor/attendance" class="attendance-filter-form">
+                <div class="attendance-filter-field">
+                    <label for="student_id">Filter by Student</label>
+                    <select name="student_id" id="student_id">
+                        <option value="">All Students</option>
+                        {% for id, name in students.items() %}
+                        <option value="{{ id }}" {% if selected_student_id == id %}selected{% endif %}>
+                            {{ name }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
 
-<section class="mentor-attendance-filters">
-    <form method="GET" action="/mentor/attendance" class="attendance-filter-form">
-        <div class="attendance-filter-field">
-            <label for="student_id">Filter by Student</label>
-            <select name="student_id" id="student_id">
-                <option value="">All Students</option>
-                {% for id, name in students.items() %}
-                <option value="{{ id }}" {% if selected_student_id == id %}selected{% endif %}>
-                    {{ name }}
-                </option>
-                {% endfor %}
-            </select>
-        </div>
+                <div class="attendance-filter-field">
+                    <label for="attendance_date">Filter by Date</label>
+                    <input
+                        type="date"
+                        name="attendance_date"
+                        id="attendance_date"
+                        value="{{ selected_attendance_date }}"
+                    >
+                </div>
 
-        <div class="attendance-filter-field">
-            <label for="attendance_date">Filter by Date</label>
-            <input
-                type="date"
-                name="attendance_date"
-                id="attendance_date"
-                value="{{ selected_attendance_date }}"
-            >
-        </div>
-
-        <div class="attendance-filter-actions">
-            <button type="submit" class="attendance-filter-button">Apply Filters</button>
-            <a href="/mentor/attendance" class="attendance-clear-button">Clear Filters</a>
-        </div>
-    </form>
-</section>
+                <div class="attendance-filter-actions">
+                    <button type="submit" class="attendance-filter-button">Apply Filters</button>
+                    <a href="/mentor/attendance" class="attendance-clear-button">Clear Filters</a>
+                </div>
+            </form>
+        </section>
 
         <section class="mentor-attendance-panel">
             <div class="section-heading">
@@ -141,6 +144,8 @@
                             <th>Student</th>
                             <th>Internship</th>
                             <th>Check-in</th>
+                            <th>Break Start</th>
+                            <th>Break End</th>
                             <th>Check-out</th>
                             <th>Working Hours</th>
                             <th>Status</th>
@@ -173,6 +178,20 @@
                                 {% endif %}
                             </td>
                             <td>
+                                {% if record.break_start %}
+                                    {{ record.break_start|india_time }}
+                                {% else %}
+                                    --
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if record.break_end %}
+                                    {{ record.break_end|india_time }}
+                                {% else %}
+                                    --
+                                {% endif %}
+                            </td>
+                            <td>
                                 {% if record.check_out %}
                                     {{ record.check_out|india_time }}
                                 {% else %}
@@ -200,6 +219,65 @@
             <div class="empty-state">
                 <h3>No attendance records yet</h3>
                 <p>Attendance records will appear here when your assigned interns check in and out.</p>
+            </div>
+            {% endif %}
+        </section>
+
+        <section class="mentor-attendance-panel">
+            <div class="section-heading">
+                <div>
+                    <h2>Approved Leave Records</h2>
+                    <p>Approved full-day and half-day leave for your assigned interns.</p>
+                </div>
+                <span class="record-count">{{ approved_leave_records|length }} Records</span>
+            </div>
+
+            {% if approved_leave_records %}
+            <div class="mentor-attendance-table-wrapper">
+                <table class="mentor-attendance-table">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Student</th>
+                            <th>Internship</th>
+                            <th>Leave Duration</th>
+                            <th>Reason</th>
+                            <th>Review Remarks</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for leave in approved_leave_records %}
+                        {% set application = application_lookup.get(leave.application_id) %}
+                        <tr>
+                            <td>{{ leave.leave_date.strftime('%d %b %Y') }}</td>
+                            <td>
+                                {% if application and application.student and application.student.user %}
+                                    {{ application.student.user.full_name }}
+                                {% else %}
+                                    Student
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if application and application.internship %}
+                                    {{ application.internship.title }}
+                                {% else %}
+                                    Internship
+                                {% endif %}
+                            </td>
+                            <td>
+                                {{ leave.duration.replace('_', ' ')|title }}
+                            </td>
+                            <td>{{ leave.reason }}</td>
+                            <td>{{ leave.review_remarks or '--' }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="empty-state">
+                <h3>No approved leave records</h3>
+                <p>Approved leave requests for your assigned interns will appear here.</p>
             </div>
             {% endif %}
         </section>

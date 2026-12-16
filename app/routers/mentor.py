@@ -1,6 +1,10 @@
-﻿from datetime import date
+﻿from datetime import date, datetime
 from pathlib import Path
-from app.services.time_service import get_utc_now, format_india_time
+from app.services.time_service import (
+    get_utc_now,
+    format_india_time,
+    INDIA_TIMEZONE
+)
 
 from fastapi import APIRouter, Depends, Form, Request
 from fastapi.responses import RedirectResponse, FileResponse
@@ -18,9 +22,11 @@ from app.models import (
     Internship,
     Task,
     Attendance,
-    DailyWorkReport
+    DailyWorkReport,
+    WeeklyWorkReport,
+    LeaveRequest,
+    InternshipMilestone
 )
-
 
 router = APIRouter(
     prefix="/mentor",
@@ -85,36 +91,177 @@ def get_assigned_applications(db: Session, mentor_id: int):
     )
 
 
+def calculate_application_attendance_progress(
+    db: Session,
+    application,
+    today: date
+):
+    
+    unavailable = {
+        "attendance_progress_available": False,
+        "attendance_not_started": False,
+        "attendance_expected_hours": 0,
+        "attendance_fulfilled_hours": 0,
+        "attendance_completion_percentage": 0,
+        "late_days": 0
+    }
+
+    if not application.internship or not application.internship.start_date:
+        return unavailable
+
+    start_date = application.internship.start_date
+
+    if start_date > today:
+        return {
+            **unavailable,
+            "attendance_not_started": True
+        }
+
+    attendance_records = db.query(Attendance).filter(
+        Attendance.application_id == application.id,
+        Attendance.attendance_date >= start_date,
+        Attendance.attendance_date <= today
+    ).all()
+
+    approved_leaves = db.query(LeaveRequest).filter(
+        LeaveRequest.application_id == application.id,
+        LeaveRequest.leave_date >= start_date,
+        LeaveRequest.leave_date <= today,
+        LeaveRequest.status == "approved"
+    ).all()
+
+    attendance_by_date = {
+        record.attendance_date: record
+        for record in attendance_records
+    }
+
+    leaves_by_date = {}
+
+    for leave in approved_leaves:
+        leaves_by_date.setdefault(leave.leave_date, []).append(
+            leave.duration
+        )
+
+    expected_hours = 0.0
+    fulfilled_hours = 0.0
+    late_days = 0
+
+    current_date = start_date
+
+    while current_date <= today:
+        if current_date.weekday() < 5:
+            leave_durations = leaves_by_date.get(current_date, [])
+
+            if "full_day" in leave_durations:
+                current_date = date.fromordinal(
+                    current_date.toordinal() + 1
+                )
+                continue
+
+            daily_expected_hours = (
+                4.5
+                if any(
+                    duration in {"first_half", "second_half"}
+                    for duration in leave_durations
+                )
+                else 8.0
+            )
+
+            expected_hours += daily_expected_hours
+
+            attendance = attendance_by_date.get(current_date)
+
+            if attendance:
+                if attendance.status == "late":
+                    late_days += 1
+
+                if attendance.check_in and attendance.check_out:
+                    elapsed_seconds = (
+                        attendance.check_out - attendance.check_in
+                    ).total_seconds()
+
+                    break_seconds = 0
+
+                    if attendance.break_start:
+                        if not attendance.break_end:
+                            elapsed_seconds = 0
+                        else:
+                            break_seconds = max(
+                                0,
+                                (
+                                    attendance.break_end
+                                    - attendance.break_start
+                                ).total_seconds()
+                            )
+
+                    actual_hours = max(
+                        0,
+                        elapsed_seconds - break_seconds
+                    ) / 3600
+
+                    fulfilled_hours += min(
+                        actual_hours,
+                        daily_expected_hours
+                    )
+
+        current_date = date.fromordinal(
+            current_date.toordinal() + 1
+        )
+
+    percentage = (
+        round(min(fulfilled_hours / expected_hours * 100, 100))
+        if expected_hours
+        else 0
+    )
+
+    return {
+        "attendance_progress_available": True,
+        "attendance_expected_hours": round(expected_hours, 2),
+        "attendance_fulfilled_hours": round(fulfilled_hours, 2),
+        "attendance_completion_percentage": percentage,
+        "late_days": late_days
+    }
+
+
 def get_mentor_progress(db: Session, mentor_id: int, applications):
-    today = date.today()
-    student_progress = {}
+    today = datetime.now(INDIA_TIMEZONE).date()
+    application_progress = {}
 
     for application in applications:
-        student_id = application.student.id
+        student = application.student
 
-        if student_id not in student_progress:
-            student_progress[student_id] = {
-                "student_id": student_id,
-                "total_tasks": 0,
-                "assigned": 0,
-                "in_progress": 0,
-                "submitted": 0,
-                "completed": 0,
-                "overdue": 0,
-                "completion_percentage": 0
-            }
-
-    application_students = {
-        application.id: application.student.id
-        for application in applications
-    }
+        application_progress[application.id] = {
+            "application_id": application.id,
+            "student_id": student.id,
+            "student_name": student.user.full_name,
+            "email": student.user.email,
+            "internship_title": (
+                application.internship.title
+                if application.internship else "N/A"
+            ),
+            "total_tasks": 0,
+            "assigned": 0,
+            "in_progress": 0,
+            "submitted": 0,
+            "completed": 0,
+            "overdue": 0,
+            "completion_percentage": 0,
+            **calculate_application_attendance_progress(
+                db,
+                application,
+                today
+            )
+        }
 
     tasks = db.query(Task).filter(
         Task.mentor_id == mentor_id
     ).all()
 
     summary = {
-        "total_students": len(student_progress),
+        "total_students": len({
+            application.student.id
+            for application in applications
+        }),
         "total_tasks": 0,
         "assigned": 0,
         "in_progress": 0,
@@ -124,16 +271,20 @@ def get_mentor_progress(db: Session, mentor_id: int, applications):
     }
 
     for task in tasks:
-        student_id = application_students.get(task.application_id)
+        progress = application_progress.get(task.application_id)
 
-        if student_id is None:
+        if progress is None:
             continue
 
-        progress = student_progress[student_id]
         progress["total_tasks"] += 1
         summary["total_tasks"] += 1
 
-        if task.status in {"assigned", "in_progress", "submitted", "completed"}:
+        if task.status in {
+            "assigned",
+            "in_progress",
+            "submitted",
+            "completed"
+        }:
             progress[task.status] += 1
             summary[task.status] += 1
 
@@ -141,7 +292,7 @@ def get_mentor_progress(db: Session, mentor_id: int, applications):
             progress["overdue"] += 1
             summary["overdue"] += 1
 
-    for progress in student_progress.values():
+    for progress in application_progress.values():
         total = progress["total_tasks"]
 
         if total:
@@ -149,7 +300,7 @@ def get_mentor_progress(db: Session, mentor_id: int, applications):
                 progress["completed"] / total * 100
             )
 
-    return summary, student_progress
+    return summary, application_progress
 
 
 def get_mentor_analytics(db: Session, mentor_id: int):
@@ -216,55 +367,61 @@ def get_mentor_analytics(db: Session, mentor_id: int):
 
 
 def get_student_performance(db: Session, mentor_id: int, applications):
-    today = date.today()
+    today = datetime.now(INDIA_TIMEZONE).date()
     student_performance = {}
-
-    application_students = {}
 
     for application in applications:
         student = application.student
-        student_id = student.id
 
-        application_students[application.id] = student_id
-
-        if student_id not in student_performance:
-            student_performance[student_id] = {
-                "student_id": student_id,
-                "student_name": student.user.full_name,
-                "email": student.user.email,
-                "internships": set(),
-                "total_tasks": 0,
-                "completed": 0,
-                "assigned": 0,
-                "in_progress": 0,
-                "submitted": 0,
-                "overdue": 0,
-                "on_time": 0,
-                "late": 0,
-                "pending": 0,
-                "completion_percentage": 0,
-                "on_time_rate": 0
-            }
-
-        if application.internship:
-            student_performance[student_id]["internships"].add(
-                application.internship.title
+        student_performance[application.id] = {
+            "application_id": application.id,
+            "student_id": student.id,
+            "student_name": student.user.full_name,
+            "email": student.user.email,
+            "internships": (
+                [application.internship.title]
+                if application.internship else []
+            ),
+            "internship_start_date": (
+                application.internship.start_date
+                if application.internship else None
+            ),
+            "total_tasks": 0,
+            "completed": 0,
+            "assigned": 0,
+            "in_progress": 0,
+            "submitted": 0,
+            "overdue": 0,
+            "on_time": 0,
+            "late": 0,
+            "pending": 0,
+            "completion_percentage": 0,
+            "on_time_rate": 0,
+            **calculate_application_attendance_progress(
+                db,
+                application,
+                today
             )
+        }
 
     tasks = db.query(Task).filter(
         Task.mentor_id == mentor_id
     ).all()
 
     for task in tasks:
-        student_id = application_students.get(task.application_id)
+        progress = student_performance.get(task.application_id)
 
-        if student_id is None:
+        if progress is None:
             continue
 
-        progress = student_performance[student_id]
         progress["total_tasks"] += 1
 
-        if task.status in {"assigned", "in_progress", "submitted", "completed"}:
+        if task.status in {
+            "assigned",
+            "in_progress",
+            "submitted",
+            "completed"
+        }:
             progress[task.status] += 1
 
         if task.status != "completed" and task.due_date < today:
@@ -281,7 +438,6 @@ def get_student_performance(db: Session, mentor_id: int, applications):
         submissions = progress["on_time"] + progress["late"]
 
         progress["pending"] = total - progress["completed"]
-        progress["internships"] = sorted(progress["internships"])
 
         if total:
             progress["completion_percentage"] = round(
@@ -692,6 +848,8 @@ def complete_mentor_task(
         f"/mentor/tasks/{task_id}?success=completed",
         status_code=303
     )
+
+
 @router.get("/attendance")
 def mentor_attendance(
     request: Request,
@@ -725,6 +883,7 @@ def mentor_attendance(
     application_ids = [application.id for application in applications]
 
     students = {}
+
     for application in applications:
         if application.student:
             students[application.student_id] = (
@@ -743,37 +902,57 @@ def mentor_attendance(
         ]
 
     attendance_records = []
+    approved_leave_records = []
 
     if filtered_application_ids:
-        query = db.query(Attendance).filter(
+        attendance_query = db.query(Attendance).filter(
             Attendance.application_id.in_(filtered_application_ids)
         )
 
+        leave_query = db.query(LeaveRequest).filter(
+            LeaveRequest.application_id.in_(filtered_application_ids),
+            LeaveRequest.status == "approved"
+        )
+
         if selected_date:
-            query = query.filter(
+            attendance_query = attendance_query.filter(
                 Attendance.attendance_date == selected_date
+            )
+            leave_query = leave_query.filter(
+                LeaveRequest.leave_date == selected_date
             )
 
         attendance_records = (
-            query.order_by(
+            attendance_query.order_by(
                 Attendance.attendance_date.desc(),
                 Attendance.created_at.desc()
             ).all()
         )
 
+        approved_leave_records = (
+            leave_query.order_by(
+                LeaveRequest.leave_date.desc(),
+                LeaveRequest.created_at.desc()
+            ).all()
+        )
+
     total_records = len(attendance_records)
+
     present_count = sum(
         1 for record in attendance_records
         if record.status == "present"
     )
+
     absent_count = sum(
         1 for record in attendance_records
         if record.status == "absent"
     )
+
     late_count = sum(
         1 for record in attendance_records
         if record.status == "late"
     )
+
     half_day_count = sum(
         1 for record in attendance_records
         if record.status == "half_day"
@@ -794,6 +973,7 @@ def mentor_attendance(
             "applications": applications,
             "students": students,
             "attendance_records": attendance_records,
+            "approved_leave_records": approved_leave_records,
             "application_lookup": application_lookup,
             "total_records": total_records,
             "present_count": present_count,
@@ -807,7 +987,6 @@ def mentor_attendance(
             )
         }
     )
-
 
 @router.get("/reports")
 def mentor_daily_reports(
@@ -996,4 +1175,628 @@ def review_daily_report(
     return RedirectResponse(
         f"/mentor/reports/{report_id}?success=reviewed",
         status_code=303
+    )
+
+@router.get("/weekly-reports")
+def mentor_weekly_reports(
+    request: Request,
+    db: Session = Depends(get_db)
+):
+    access = get_mentor_access(request, db)
+
+    if isinstance(access, RedirectResponse):
+        return access
+
+    user, mentor = access
+
+    reports = (
+        db.query(WeeklyWorkReport)
+        .join(
+            InternshipApplication,
+            WeeklyWorkReport.application_id == InternshipApplication.id
+        )
+        .join(
+            MentorAssignment,
+            MentorAssignment.application_id == InternshipApplication.id
+        )
+        .options(
+            joinedload(WeeklyWorkReport.application).joinedload(
+                InternshipApplication.student
+            ).joinedload(StudentProfile.user),
+            joinedload(WeeklyWorkReport.application).joinedload(
+                InternshipApplication.internship
+            )
+        )
+        .filter(MentorAssignment.mentor_id == mentor.id)
+        .order_by(
+            WeeklyWorkReport.week_start_date.desc(),
+            WeeklyWorkReport.submitted_at.desc()
+        )
+        .all()
+    )
+
+    return templates.TemplateResponse(
+        request=request,
+        name="mentor_weekly_reports.html",
+        context={
+            "request": request,
+            "user": user,
+            "mentor": mentor,
+            "reports": reports,
+            "total_reports": len(reports),
+            "pending_reports": sum(
+                1 for report in reports if report.status == "submitted"
+            ),
+            "reviewed_reports": sum(
+                1 for report in reports if report.status == "reviewed"
+            ),
+            "revision_reports": sum(
+                1 for report in reports if report.status == "needs_revision"
+            )
+        }
+    )
+
+
+@router.get("/weekly-reports/{report_id}")
+def mentor_weekly_report_details(
+    report_id: int,
+    request: Request,
+    db: Session = Depends(get_db),
+    error: str | None = None,
+    success: str | None = None
+):
+    access = get_mentor_access(request, db)
+
+    if isinstance(access, RedirectResponse):
+        return access
+
+    user, mentor = access
+
+    report = (
+        db.query(WeeklyWorkReport)
+        .join(
+            InternshipApplication,
+            WeeklyWorkReport.application_id == InternshipApplication.id
+        )
+        .join(
+            MentorAssignment,
+            MentorAssignment.application_id == InternshipApplication.id
+        )
+        .options(
+            joinedload(WeeklyWorkReport.application).joinedload(
+                InternshipApplication.student
+            ).joinedload(StudentProfile.user),
+            joinedload(WeeklyWorkReport.application).joinedload(
+                InternshipApplication.internship
+            )
+        )
+        .filter(
+            WeeklyWorkReport.id == report_id,
+            MentorAssignment.mentor_id == mentor.id
+        )
+        .first()
+    )
+
+    if not report:
+        return RedirectResponse(
+            "/mentor/weekly-reports?error=not_found",
+            status_code=303
+        )
+
+    return templates.TemplateResponse(
+        request=request,
+        name="mentor_weekly_report_review.html",
+        context={
+            "request": request,
+            "user": user,
+            "mentor": mentor,
+            "report": report,
+            "error": error,
+            "success": success
+        }
+    )
+
+
+@router.post("/weekly-reports/{report_id}/review")
+def review_weekly_report(
+    report_id: int,
+    request: Request,
+    status: str = Form(...),
+    mentor_feedback: str = Form(""),
+    db: Session = Depends(get_db)
+):
+    access = get_mentor_access(request, db)
+
+    if isinstance(access, RedirectResponse):
+        return access
+
+    user, mentor = access
+
+    report = (
+        db.query(WeeklyWorkReport)
+        .join(
+            InternshipApplication,
+            WeeklyWorkReport.application_id == InternshipApplication.id
+        )
+        .join(
+            MentorAssignment,
+            MentorAssignment.application_id == InternshipApplication.id
+        )
+        .filter(
+            WeeklyWorkReport.id == report_id,
+            MentorAssignment.mentor_id == mentor.id
+        )
+        .first()
+    )
+
+    if not report:
+        return RedirectResponse(
+            "/mentor/weekly-reports?error=not_found",
+            status_code=303
+        )
+
+    if report.status != "submitted":
+        return RedirectResponse(
+            f"/mentor/weekly-reports/{report_id}?error=already_reviewed",
+            status_code=303
+        )
+
+    if status not in ("reviewed", "needs_revision"):
+        return RedirectResponse(
+            f"/mentor/weekly-reports/{report_id}?error=invalid_status",
+            status_code=303
+        )
+
+    feedback = mentor_feedback.strip()
+
+    if status == "needs_revision" and not feedback:
+        return RedirectResponse(
+            f"/mentor/weekly-reports/{report_id}?error=feedback_required",
+            status_code=303
+        )
+
+    report.status = status
+    report.mentor_feedback = feedback or None
+    report.reviewed_at = get_utc_now()
+
+    db.commit()
+
+    return RedirectResponse(
+        f"/mentor/weekly-reports/{report_id}?success=reviewed",
+        status_code=303
+    )
+
+
+@router.get("/leave-requests")
+def mentor_leave_requests(
+    request: Request,
+    db: Session = Depends(get_db)
+):
+    access = get_mentor_access(request, db)
+
+    if isinstance(access, RedirectResponse):
+        return access
+
+    user, mentor = access
+
+    leave_requests = (
+        db.query(LeaveRequest)
+        .join(
+            InternshipApplication,
+            LeaveRequest.application_id == InternshipApplication.id
+        )
+        .join(
+            MentorAssignment,
+            MentorAssignment.application_id == InternshipApplication.id
+        )
+        .options(
+            joinedload(LeaveRequest.application).joinedload(
+                InternshipApplication.student
+            ).joinedload(StudentProfile.user),
+            joinedload(LeaveRequest.application).joinedload(
+                InternshipApplication.internship
+            )
+        )
+        .filter(MentorAssignment.mentor_id == mentor.id)
+        .order_by(
+            LeaveRequest.leave_date.desc(),
+            LeaveRequest.created_at.desc()
+        )
+        .all()
+    )
+
+    return templates.TemplateResponse(
+        request=request,
+        name="mentor_leave_requests.html",
+        context={
+            "user": user,
+            "mentor": mentor,
+            "leave_requests": leave_requests,
+            "success": request.query_params.get("success"),
+            "error": request.query_params.get("error")
+        }
+    )
+
+
+@router.post("/leave-requests/{leave_id}/review")
+def review_leave_request(
+    leave_id: int,
+    request: Request,
+    action: str = Form(...),
+    review_remarks: str = Form(""),
+    db: Session = Depends(get_db)
+):
+    access = get_mentor_access(request, db)
+
+    if isinstance(access, RedirectResponse):
+        return access
+
+    user, mentor = access
+
+    if action not in ("approve", "reject"):
+        return RedirectResponse(
+            "/mentor/leave-requests?error=invalid_action",
+            status_code=303
+        )
+
+    try:
+        assigned_request = (
+            db.query(LeaveRequest)
+            .join(
+                InternshipApplication,
+                LeaveRequest.application_id == InternshipApplication.id
+            )
+            .join(
+                MentorAssignment,
+                MentorAssignment.application_id == InternshipApplication.id
+            )
+            .filter(
+                LeaveRequest.id == leave_id,
+                MentorAssignment.mentor_id == mentor.id
+            )
+            .first()
+        )
+
+        if not assigned_request:
+            return RedirectResponse(
+                "/mentor/leave-requests?error=not_found",
+                status_code=303
+            )
+
+        application = db.query(InternshipApplication).filter(
+            InternshipApplication.id == assigned_request.application_id
+        ).with_for_update().first()
+
+        if not application:
+            db.rollback()
+            return RedirectResponse(
+                "/mentor/leave-requests?error=not_found",
+                status_code=303
+            )
+
+        leave_request = (
+            db.query(LeaveRequest)
+            .join(
+                InternshipApplication,
+                LeaveRequest.application_id == InternshipApplication.id
+            )
+            .join(
+                MentorAssignment,
+                MentorAssignment.application_id == InternshipApplication.id
+            )
+            .filter(
+                LeaveRequest.id == leave_id,
+                LeaveRequest.application_id == application.id,
+                MentorAssignment.mentor_id == mentor.id
+            )
+            .first()
+        )
+
+        if not leave_request:
+            db.rollback()
+            return RedirectResponse(
+                "/mentor/leave-requests?error=not_found",
+                status_code=303
+            )
+
+        if leave_request.status != "pending":
+            db.rollback()
+            return RedirectResponse(
+                "/mentor/leave-requests?error=already_reviewed",
+                status_code=303
+            )
+
+        if action == "approve":
+            conflicting_request = db.query(LeaveRequest).filter(
+                LeaveRequest.application_id == application.id,
+                LeaveRequest.leave_date == leave_request.leave_date,
+                LeaveRequest.id != leave_request.id,
+                LeaveRequest.status.in_(("pending", "approved"))
+            ).first()
+
+            if conflicting_request:
+                db.rollback()
+                return RedirectResponse(
+                    "/mentor/leave-requests?error=duplicate_request",
+                    status_code=303
+                )
+
+            leave_request.status = "approved"
+        else:
+            leave_request.status = "rejected"
+
+        leave_request.reviewed_by = mentor.id
+        leave_request.reviewed_at = get_utc_now()
+        leave_request.review_remarks = review_remarks.strip() or None
+
+        db.commit()
+
+    except Exception:
+        db.rollback()
+        return RedirectResponse(
+            "/mentor/leave-requests?error=review_failed",
+            status_code=303
+        )
+
+    return RedirectResponse(
+        "/mentor/leave-requests?success=reviewed",
+        status_code=303
+    )
+
+
+@router.get("/milestones")
+def mentor_milestones(
+    request: Request,
+    db: Session = Depends(get_db)
+):
+    access = get_mentor_access(request, db)
+
+    if isinstance(access, RedirectResponse):
+        return access
+
+    user, mentor = access
+
+    milestones = (
+        db.query(InternshipMilestone)
+        .options(
+            joinedload(InternshipMilestone.application)
+            .joinedload(InternshipApplication.student)
+            .joinedload(StudentProfile.user),
+            joinedload(InternshipMilestone.application)
+            .joinedload(InternshipApplication.internship)
+        )
+        .filter(InternshipMilestone.mentor_id == mentor.id)
+        .order_by(
+            InternshipMilestone.target_date.asc(),
+            InternshipMilestone.created_at.desc()
+        )
+        .all()
+    )
+
+    return templates.TemplateResponse(
+        request=request,
+        name="mentor_milestones.html",
+        context={
+            "request": request,
+            "user": user,
+            "mentor": mentor,
+            "milestones": milestones,
+            "success": request.query_params.get("success"),
+            "error": request.query_params.get("error")
+        }
+    )
+
+
+@router.get("/milestones/new")
+def new_mentor_milestone(
+    request: Request,
+    db: Session = Depends(get_db)
+):
+    access = get_mentor_access(request, db)
+
+    if isinstance(access, RedirectResponse):
+        return access
+
+    user, mentor = access
+    applications = get_assigned_applications(db, mentor.id)
+
+    return templates.TemplateResponse(
+        request=request,
+        name="mentor_milestone_form.html",
+        context={
+            "request": request,
+            "user": user,
+            "mentor": mentor,
+            "applications": applications,
+            "today": date.today().isoformat(),
+            "error": request.query_params.get("error")
+        }
+    )
+
+
+@router.post("/milestones/new")
+def create_mentor_milestone(
+    request: Request,
+    application_id: int = Form(...),
+    title: str = Form(...),
+    description: str = Form(""),
+    target_date: date = Form(...),
+    db: Session = Depends(get_db)
+):
+    access = get_mentor_access(request, db)
+
+    if isinstance(access, RedirectResponse):
+        return access
+
+    user, mentor = access
+
+    title = title.strip()
+    description = description.strip()
+
+    if not title:
+        return RedirectResponse(
+            "/mentor/milestones/new?error=required_fields",
+            status_code=303
+        )
+
+    if len(title) > 200:
+        return RedirectResponse(
+            "/mentor/milestones/new?error=title_too_long",
+            status_code=303
+        )
+
+    if target_date < date.today():
+        return RedirectResponse(
+            "/mentor/milestones/new?error=past_target_date",
+            status_code=303
+        )
+
+    assignment = db.query(MentorAssignment).filter(
+        MentorAssignment.mentor_id == mentor.id,
+        MentorAssignment.application_id == application_id
+    ).first()
+
+    if not assignment:
+        return RedirectResponse(
+            "/mentor/milestones/new?error=invalid_student",
+            status_code=303
+        )
+
+    milestone = InternshipMilestone(
+        application_id=application_id,
+        mentor_id=mentor.id,
+        title=title,
+        description=description or None,
+        target_date=target_date,
+        status="pending"
+    )
+
+    try:
+        db.add(milestone)
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
+
+    return RedirectResponse(
+        "/mentor/milestones?success=created",
+        status_code=303
+    )
+
+
+@router.post("/milestones/{milestone_id}/update")
+def update_mentor_milestone(
+    milestone_id: int,
+    request: Request,
+    title: str = Form(...),
+    description: str = Form(""),
+    target_date: date = Form(...),
+    status: str = Form(...),
+    db: Session = Depends(get_db)
+):
+    access = get_mentor_access(request, db)
+
+    if isinstance(access, RedirectResponse):
+        return access
+
+    user, mentor = access
+
+    milestone = db.query(InternshipMilestone).filter(
+        InternshipMilestone.id == milestone_id,
+        InternshipMilestone.mentor_id == mentor.id
+    ).first()
+
+    if not milestone:
+        return RedirectResponse(
+            "/mentor/milestones?error=not_found",
+            status_code=303
+        )
+
+    title = title.strip()
+    description = description.strip()
+    status = status.strip().lower()
+
+    if not title:
+        return RedirectResponse(
+            f"/mentor/milestones?error=required_fields",
+            status_code=303
+        )
+
+    if len(title) > 200:
+        return RedirectResponse(
+            "/mentor/milestones?error=title_too_long",
+            status_code=303
+        )
+
+    if status not in {"pending", "in_progress", "completed"}:
+        return RedirectResponse(
+            "/mentor/milestones?error=invalid_status",
+            status_code=303
+        )
+
+    milestone.title = title
+    milestone.description = description or None
+    milestone.target_date = target_date
+    milestone.status = status
+    milestone.completed_at = (
+        get_utc_now() if status == "completed" else None
+    )
+
+    try:
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
+
+    return RedirectResponse(
+        "/mentor/milestones?success=updated",
+        status_code=303
+    )
+
+
+@router.get("/milestones/{milestone_id}/edit")
+def edit_mentor_milestone(
+    milestone_id: int,
+    request: Request,
+    db: Session = Depends(get_db)
+):
+    access = get_mentor_access(request, db)
+
+    if isinstance(access, RedirectResponse):
+        return access
+
+    user, mentor = access
+
+    milestone = (
+        db.query(InternshipMilestone)
+        .options(
+            joinedload(InternshipMilestone.application)
+            .joinedload(InternshipApplication.student)
+            .joinedload(StudentProfile.user),
+            joinedload(InternshipMilestone.application)
+            .joinedload(InternshipApplication.internship)
+        )
+        .filter(
+            InternshipMilestone.id == milestone_id,
+            InternshipMilestone.mentor_id == mentor.id
+        )
+        .first()
+    )
+
+    if not milestone:
+        return RedirectResponse(
+            "/mentor/milestones?error=not_found",
+            status_code=303
+        )
+
+    return templates.TemplateResponse(
+        request=request,
+        name="mentor_milestone_edit.html",
+        context={
+            "request": request,
+            "user": user,
+            "mentor": mentor,
+            "milestone": milestone,
+            "error": request.query_params.get("error")
+        }
     )

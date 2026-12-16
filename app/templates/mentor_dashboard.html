@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
@@ -28,10 +28,15 @@
             <a href="/mentor/tasks" class="nav-link">
                 <span class="nav-icon">✓</span> Task Management
             </a>
+            <a href="/mentor/milestones" class="nav-link">
+                <span class="nav-icon">◆</span> Milestones
+            </a>
             <a href="/mentor/attendance" class="nav-link">
                 <span class="nav-icon">◷</span> Attendance
             </a>
             <a href="/mentor/reports" class="nav-link">📝 Daily Work Reports</a>
+            <a href="/mentor/weekly-reports" class="nav-link">📊 Weekly Work Reports</a>
+            <a href="/mentor/leave-requests" class="nav-link">🗓️ Leave Requests</a>
             <a href="/mentor/analytics" class="nav-link">
                 <span class="nav-icon">▤</span> Analytics
             </a>
@@ -99,49 +104,69 @@
                 </div>
                 <a href="/mentor/students" class="section-link">View All Students</a>
             </div>
+            
+{% if student_progress %}
+<div class="mentor-table-wrapper">
+    <table class="mentor-table">
+        <thead>
+            <tr>
+                <th>Student</th>
+                <th>Total Tasks</th>
+                <th>Completed</th>
+                <th>In Progress</th>
+                <th>Submitted</th>
+                <th>Overdue</th>
+                <th>Task Completion</th>
+                <th>Attendance Progress</th>
+                <th>Late Days</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for progress in student_progress %}
+            {% set application = applications | selectattr('id', 'equalto', progress.application_id) | first %}
+            <tr>
+                <td>
+                    <strong>{{ application.student.user.full_name }}</strong>
+                    <span>{{ application.student.user.email }}</span>
+                    <span>{{ progress.internship_title }}</span>
+                </td>
+                <td>{{ progress.total_tasks }}</td>
+                <td>{{ progress.completed }}</td>
+                <td>{{ progress.in_progress }}</td>
+                <td>{{ progress.submitted }}</td>
+                <td>{{ progress.overdue }}</td>
+                <td>
+                    <strong>{{ progress.completion_percentage }}%</strong>
+                </td>
+                
+<td>
+    {% if progress.attendance_not_started %}
+        <strong>Not Started</strong>
+        <span>Internship begins {{ application.internship.start_date.strftime('%d %b %Y') }}</span>
+    {% elif progress.attendance_progress_available %}
+        <strong>{{ progress.attendance_completion_percentage }}%</strong>
+        <span>
+            {{ progress.attendance_fulfilled_hours }}
+            / {{ progress.attendance_expected_hours }} hours
+        </span>
+    {% else %}
+        <span>Not available until internship start date is set</span>
+    {% endif %}
+</td>
 
-            {% if applications %}
-            <div class="mentor-table-wrapper">
-                <table class="mentor-table">
-                    <thead>
-                        <tr>
-                            <th>Student</th>
-                            <th>Internship</th>
-                            <th>Application Status</th>
-                            <th>Resume</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for application in applications[:5] %}
-                        <tr>
-                            <td>
-                                <strong>{{ application.student.user.full_name }}</strong>
-                                <span>{{ application.student.user.email }}</span>
-                            </td>
-                            <td>{{ application.internship.title }}</td>
-                            <td>
-                                <span class="status-pill status-{{ application.status }}">
-                                    {{ application.status.replace('_', ' ')|title }}
-                                </span>
-                            </td>
-                            <td>
-                                {% if application.resume %}
-                                    {{ application.resume.file_name }}
-                                {% else %}
-                                    <span class="muted-text">Not available</span>
-                                {% endif %}
-                            </td>
-                        </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
-            {% else %}
-            <div class="empty-state">
-                <h3>No students assigned yet</h3>
-                <p>Students assigned to you by their company will appear here.</p>
-            </div>
-            {% endif %}
+                <td>{{ progress.late_days }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<div class="empty-state">
+    <h3>No student progress available</h3>
+    <p>Progress will appear when tasks are assigned to your students.</p>
+</div>
+{% endif %}
+
         </section>
 
         <section class="content-section">

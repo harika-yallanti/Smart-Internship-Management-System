@@ -1,4 +1,4 @@
-from datetime import datetime
+﻿from datetime import datetime
 
 from sqlalchemy import (
     Boolean,
@@ -599,6 +599,10 @@ class Attendance(Base):
 
     check_in = Column(DateTime, nullable=True)
 
+    break_start = Column(DateTime, nullable=True)
+
+    break_end = Column(DateTime, nullable=True)
+
     check_out = Column(DateTime, nullable=True)
 
     working_hours = Column(
@@ -693,3 +697,217 @@ class DailyWorkReport(Base):
     )
 
     application = relationship("InternshipApplication")
+
+class LeaveRequest(Base):
+    __tablename__ = "leave_requests"
+
+    __table_args__ = (
+        CheckConstraint(
+            "duration IN ('full_day', 'first_half', 'second_half')",
+            name="check_leave_duration"
+        ),
+        CheckConstraint(
+            "status IN ('pending', 'approved', 'rejected')",
+            name="check_leave_status"
+        ),
+        Index(
+            "ix_leave_requests_application_date",
+            "application_id",
+            "leave_date"
+        ),
+        Index(
+            "ix_leave_requests_status_date",
+            "status",
+            "leave_date"
+        ),
+    )
+
+    id = Column(Integer, primary_key=True, index=True)
+
+    application_id = Column(
+        Integer,
+        ForeignKey("internship_applications.id", ondelete="CASCADE"),
+        nullable=False
+    )
+
+    leave_date = Column(Date, nullable=False)
+
+    duration = Column(String(20), nullable=False)
+
+    reason = Column(Text, nullable=False)
+
+    status = Column(
+        String(20),
+        default="pending",
+        nullable=False
+    )
+
+    reviewed_by = Column(
+        Integer,
+        ForeignKey("mentor_profiles.id", ondelete="SET NULL"),
+        nullable=True
+    )
+
+    review_remarks = Column(Text, nullable=True)
+
+    reviewed_at = Column(DateTime, nullable=True)
+
+    created_at = Column(
+        DateTime,
+        default=get_utc_now,
+        nullable=False
+    )
+
+    updated_at = Column(
+        DateTime,
+        default=get_utc_now,
+        onupdate=get_utc_now,
+        nullable=False
+    )
+
+    application = relationship("InternshipApplication")
+
+    reviewer = relationship(
+        "MentorProfile",
+        foreign_keys=[reviewed_by]
+    )
+
+
+class WeeklyWorkReport(Base):
+    __tablename__ = "weekly_work_reports"
+
+    __table_args__ = (
+        UniqueConstraint(
+            "application_id",
+            "week_start_date",
+            name="uq_weekly_report_application_week"
+        ),
+        CheckConstraint(
+            "week_end_date > week_start_date",
+            name="check_weekly_report_date_range"
+        ),
+        CheckConstraint(
+            "status IN ('submitted', 'reviewed', 'needs_revision')",
+            name="check_weekly_report_status"
+        ),
+        Index(
+            "ix_weekly_reports_application_week",
+            "application_id",
+            "week_start_date"
+        ),
+        Index(
+            "ix_weekly_reports_status",
+            "status"
+        ),
+    )
+
+    id = Column(Integer, primary_key=True, index=True)
+
+    application_id = Column(
+        Integer,
+        ForeignKey("internship_applications.id", ondelete="CASCADE"),
+        nullable=False
+    )
+
+    week_start_date = Column(Date, nullable=False)
+
+    week_end_date = Column(Date, nullable=False)
+
+    work_summary = Column(Text, nullable=False)
+
+    achievements = Column(Text, nullable=False)
+
+    challenges = Column(Text, nullable=True)
+
+    next_week_plan = Column(Text, nullable=True)
+
+    status = Column(
+        String(30),
+        default="submitted",
+        nullable=False
+    )
+
+    mentor_feedback = Column(Text, nullable=True)
+
+    submitted_at = Column(
+        DateTime,
+        default=get_utc_now,
+        nullable=False
+    )
+
+    reviewed_at = Column(DateTime, nullable=True)
+
+    updated_at = Column(
+        DateTime,
+        default=get_utc_now,
+        onupdate=get_utc_now,
+        nullable=False
+    )
+
+    application = relationship("InternshipApplication")
+
+
+class InternshipMilestone(Base):
+    __tablename__ = "internship_milestones"
+
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('pending', 'in_progress', 'completed')",
+            name="check_milestone_status"
+        ),
+        Index(
+            "ix_milestones_application_status",
+            "application_id",
+            "status"
+        ),
+        Index(
+            "ix_milestones_mentor_target_date",
+            "mentor_id",
+            "target_date"
+        ),
+    )
+
+    id = Column(Integer, primary_key=True, index=True)
+
+    application_id = Column(
+        Integer,
+        ForeignKey("internship_applications.id", ondelete="CASCADE"),
+        nullable=False
+    )
+
+    mentor_id = Column(
+        Integer,
+        ForeignKey("mentor_profiles.id", ondelete="RESTRICT"),
+        nullable=False
+    )
+
+    title = Column(String(200), nullable=False)
+
+    description = Column(Text, nullable=True)
+
+    target_date = Column(Date, nullable=False)
+
+    status = Column(
+        String(30),
+        default="pending",
+        nullable=False
+    )
+
+    completed_at = Column(DateTime, nullable=True)
+
+    created_at = Column(
+        DateTime,
+        default=get_utc_now,
+        nullable=False
+    )
+
+    updated_at = Column(
+        DateTime,
+        default=get_utc_now,
+        onupdate=get_utc_now,
+        nullable=False
+    )
+
+    application = relationship("InternshipApplication")
+
+    mentor = relationship("MentorProfile")

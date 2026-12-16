@@ -1699,3 +1699,77 @@
         box-sizing: border-box;
     }
 }
+
+
+.internship-filter-form {
+    margin: 22px 0;
+    padding: 22px;
+    border: 1px solid var(--border-color, #e2e8f0);
+    border-radius: 14px;
+    background: var(--card-bg, #ffffff);
+}
+
+.internship-filter-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.internship-filter-field {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+}
+
+.internship-filter-field label {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-color, #172b4d);
+}
+
+.internship-filter-field input,
+.internship-filter-field select {
+    width: 100%;
+    min-width: 0;
+    padding: 11px 12px;
+    border: 1px solid var(--border-color, #e2e8f0);
+    border-radius: 8px;
+    background: var(--card-bg, #ffffff);
+    color: var(--text-color, #172b4d);
+    font: inherit;
+    font-size: 14px;
+}
+
+.internship-filter-field input:focus,
+.internship-filter-field select:focus {
+    outline: none;
+    border-color: var(--primary-color, #0f766e);
+}
+
+.internship-filter-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 20px;
+}
+
+@media (max-width: 950px) {
+    .internship-filter-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 600px) {
+    .internship-filter-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .internship-filter-actions {
+        flex-direction: column;
+    }
+
+    .internship-filter-actions > * {
+        width: 100%;
+        text-align: center;
+    }
+}
