@@ -5,6 +5,7 @@ from app.services.time_service import (
     format_india_time,
     INDIA_TIMEZONE
 )
+from app.services.progress_service import calculate_application_attendance_progress
 
 from fastapi import APIRouter, Depends, Form, Request
 from fastapi.responses import RedirectResponse, FileResponse
@@ -25,7 +26,8 @@ from app.models import (
     DailyWorkReport,
     WeeklyWorkReport,
     LeaveRequest,
-    InternshipMilestone
+    InternshipMilestone,
+    PerformanceEvaluation
 )
 
 router = APIRouter(
@@ -90,142 +92,11 @@ def get_assigned_applications(db: Session, mentor_id: int):
         .all()
     )
 
-
-def calculate_application_attendance_progress(
-    db: Session,
-    application,
-    today: date
-):
-    
-    unavailable = {
-        "attendance_progress_available": False,
-        "attendance_not_started": False,
-        "attendance_expected_hours": 0,
-        "attendance_fulfilled_hours": 0,
-        "attendance_completion_percentage": 0,
-        "late_days": 0
-    }
-
-    if not application.internship or not application.internship.start_date:
-        return unavailable
-
-    start_date = application.internship.start_date
-
-    if start_date > today:
-        return {
-            **unavailable,
-            "attendance_not_started": True
-        }
-
-    attendance_records = db.query(Attendance).filter(
-        Attendance.application_id == application.id,
-        Attendance.attendance_date >= start_date,
-        Attendance.attendance_date <= today
-    ).all()
-
-    approved_leaves = db.query(LeaveRequest).filter(
-        LeaveRequest.application_id == application.id,
-        LeaveRequest.leave_date >= start_date,
-        LeaveRequest.leave_date <= today,
-        LeaveRequest.status == "approved"
-    ).all()
-
-    attendance_by_date = {
-        record.attendance_date: record
-        for record in attendance_records
-    }
-
-    leaves_by_date = {}
-
-    for leave in approved_leaves:
-        leaves_by_date.setdefault(leave.leave_date, []).append(
-            leave.duration
-        )
-
-    expected_hours = 0.0
-    fulfilled_hours = 0.0
-    late_days = 0
-
-    current_date = start_date
-
-    while current_date <= today:
-        if current_date.weekday() < 5:
-            leave_durations = leaves_by_date.get(current_date, [])
-
-            if "full_day" in leave_durations:
-                current_date = date.fromordinal(
-                    current_date.toordinal() + 1
-                )
-                continue
-
-            daily_expected_hours = (
-                4.5
-                if any(
-                    duration in {"first_half", "second_half"}
-                    for duration in leave_durations
-                )
-                else 8.0
-            )
-
-            expected_hours += daily_expected_hours
-
-            attendance = attendance_by_date.get(current_date)
-
-            if attendance:
-                if attendance.status == "late":
-                    late_days += 1
-
-                if attendance.check_in and attendance.check_out:
-                    elapsed_seconds = (
-                        attendance.check_out - attendance.check_in
-                    ).total_seconds()
-
-                    break_seconds = 0
-
-                    if attendance.break_start:
-                        if not attendance.break_end:
-                            elapsed_seconds = 0
-                        else:
-                            break_seconds = max(
-                                0,
-                                (
-                                    attendance.break_end
-                                    - attendance.break_start
-                                ).total_seconds()
-                            )
-
-                    actual_hours = max(
-                        0,
-                        elapsed_seconds - break_seconds
-                    ) / 3600
-
-                    fulfilled_hours += min(
-                        actual_hours,
-                        daily_expected_hours
-                    )
-
-        current_date = date.fromordinal(
-            current_date.toordinal() + 1
-        )
-
-    percentage = (
-        round(min(fulfilled_hours / expected_hours * 100, 100))
-        if expected_hours
-        else 0
-    )
-
-    return {
-        "attendance_progress_available": True,
-        "attendance_expected_hours": round(expected_hours, 2),
-        "attendance_fulfilled_hours": round(fulfilled_hours, 2),
-        "attendance_completion_percentage": percentage,
-        "late_days": late_days
-    }
-
-
 def get_mentor_progress(db: Session, mentor_id: int, applications):
     today = datetime.now(INDIA_TIMEZONE).date()
     application_progress = {}
+
+    application_ids = [application.id for application in applications]
 
     for application in applications:
         student = application.student
@@ -246,6 +117,19 @@ def get_mentor_progress(db: Session, mentor_id: int, applications):
             "completed": 0,
             "overdue": 0,
             "completion_percentage": 0,
+            "total_milestones": 0,
+            "completed_milestones": 0,
+            "milestone_completion_percentage": 0,
+            "daily_reports": {
+                "submitted": 0,
+                "reviewed": 0,
+                "needs_revision": 0
+            },
+            "weekly_reports": {
+                "submitted": 0,
+                "reviewed": 0,
+                "needs_revision": 0
+            },
             **calculate_application_attendance_progress(
                 db,
                 application,
@@ -267,7 +151,19 @@ def get_mentor_progress(db: Session, mentor_id: int, applications):
         "in_progress": 0,
         "submitted": 0,
         "completed": 0,
-        "overdue": 0
+        "overdue": 0,
+        "total_milestones": 0,
+        "completed_milestones": 0,
+        "daily_reports": {
+            "submitted": 0,
+            "reviewed": 0,
+            "needs_revision": 0
+        },
+        "weekly_reports": {
+            "submitted": 0,
+            "reviewed": 0,
+            "needs_revision": 0
+        }
     }
 
     for task in tasks:
@@ -292,6 +188,47 @@ def get_mentor_progress(db: Session, mentor_id: int, applications):
             progress["overdue"] += 1
             summary["overdue"] += 1
 
+    if application_ids:
+        milestones = db.query(InternshipMilestone).filter(
+            InternshipMilestone.application_id.in_(application_ids),
+            InternshipMilestone.mentor_id == mentor_id
+        ).all()
+
+        daily_reports = db.query(DailyWorkReport).filter(
+            DailyWorkReport.application_id.in_(application_ids)
+        ).all()
+
+        weekly_reports = db.query(WeeklyWorkReport).filter(
+            WeeklyWorkReport.application_id.in_(application_ids)
+        ).all()
+
+        for milestone in milestones:
+            progress = application_progress.get(milestone.application_id)
+
+            if progress is None:
+                continue
+
+            progress["total_milestones"] += 1
+            summary["total_milestones"] += 1
+
+            if milestone.status == "completed":
+                progress["completed_milestones"] += 1
+                summary["completed_milestones"] += 1
+
+        for report in daily_reports:
+            progress = application_progress.get(report.application_id)
+
+            if progress and report.status in progress["daily_reports"]:
+                progress["daily_reports"][report.status] += 1
+                summary["daily_reports"][report.status] += 1
+
+        for report in weekly_reports:
+            progress = application_progress.get(report.application_id)
+
+            if progress and report.status in progress["weekly_reports"]:
+                progress["weekly_reports"][report.status] += 1
+                summary["weekly_reports"][report.status] += 1
+
     for progress in application_progress.values():
         total = progress["total_tasks"]
 
@@ -300,8 +237,14 @@ def get_mentor_progress(db: Session, mentor_id: int, applications):
                 progress["completed"] / total * 100
             )
 
-    return summary, application_progress
+        total_milestones = progress["total_milestones"]
 
+        if total_milestones:
+            progress["milestone_completion_percentage"] = round(
+                progress["completed_milestones"] / total_milestones * 100
+            )
+
+    return summary, application_progress
 
 def get_mentor_analytics(db: Session, mentor_id: int):
     today = date.today()
@@ -1799,4 +1742,159 @@ def edit_mentor_milestone(
             "milestone": milestone,
             "error": request.query_params.get("error")
         }
+    )
+
+@router.get("/evaluations")
+def mentor_evaluations(
+    request: Request,
+    db: Session = Depends(get_db)
+):
+    access = get_mentor_access(request, db)
+
+    if isinstance(access, RedirectResponse):
+        return access
+
+    user, mentor = access
+
+    evaluations = (
+        db.query(PerformanceEvaluation)
+        .filter(PerformanceEvaluation.mentor_id == mentor.id)
+        .order_by(PerformanceEvaluation.created_at.desc())
+        .all()
+    )
+
+    applications = get_assigned_applications(db, mentor.id)
+
+    return templates.TemplateResponse(
+        request=request,
+        name="mentor_evaluations.html",
+        context={
+            "request": request,
+            "user": user,
+            "mentor": mentor,
+            "evaluations": evaluations,
+            "applications": applications,
+            "success": request.query_params.get("success"),
+            "error": request.query_params.get("error")
+        }
+    )
+
+
+@router.get("/evaluations/new")
+def new_mentor_evaluation(
+    request: Request,
+    db: Session = Depends(get_db)
+):
+    access = get_mentor_access(request, db)
+
+    if isinstance(access, RedirectResponse):
+        return access
+
+    user, mentor = access
+    applications = get_assigned_applications(db, mentor.id)
+
+    return templates.TemplateResponse(
+        request=request,
+        name="mentor_evaluation_form.html",
+        context={
+            "request": request,
+            "user": user,
+            "mentor": mentor,
+            "applications": applications,
+            "error": request.query_params.get("error")
+        }
+    )
+
+
+@router.post("/evaluations/new")
+def create_mentor_evaluation(
+    request: Request,
+    application_id: int = Form(...),
+    task_quality: int = Form(...),
+    communication: int = Form(...),
+    punctuality: int = Form(...),
+    technical_skills: int = Form(...),
+    strengths: str = Form(""),
+    improvement_areas: str = Form(""),
+    overall_feedback: str = Form(...),
+    db: Session = Depends(get_db)
+):
+    access = get_mentor_access(request, db)
+
+    if isinstance(access, RedirectResponse):
+        return access
+
+    user, mentor = access
+
+    assignment = db.query(MentorAssignment).filter(
+        MentorAssignment.mentor_id == mentor.id,
+        MentorAssignment.application_id == application_id
+    ).first()
+
+    if not assignment:
+        return RedirectResponse(
+            "/mentor/evaluations/new?error=invalid_student",
+            status_code=303
+        )
+
+    scores = [
+        task_quality,
+        communication,
+        punctuality,
+        technical_skills
+    ]
+
+    if any(score < 1 or score > 10 for score in scores):
+        return RedirectResponse(
+            "/mentor/evaluations/new?error=invalid_scores",
+            status_code=303
+        )
+
+    strengths = strengths.strip()
+    improvement_areas = improvement_areas.strip()
+    overall_feedback = overall_feedback.strip()
+
+    if not overall_feedback:
+        return RedirectResponse(
+            "/mentor/evaluations/new?error=required_feedback",
+            status_code=303
+        )
+
+    if (
+        len(strengths) > 5000
+        or len(improvement_areas) > 5000
+        or len(overall_feedback) > 5000
+    ):
+        return RedirectResponse(
+            "/mentor/evaluations/new?error=feedback_too_long",
+            status_code=303
+        )
+
+    overall_score = round(sum(scores) / 4, 2)
+    performance_percentage = round(overall_score * 10, 2)
+
+    evaluation = PerformanceEvaluation(
+        application_id=application_id,
+        mentor_id=mentor.id,
+        task_quality=task_quality,
+        communication=communication,
+        punctuality=punctuality,
+        technical_skills=technical_skills,
+        overall_score=overall_score,
+        performance_percentage=performance_percentage,
+        strengths=strengths or None,
+        improvement_areas=improvement_areas or None,
+        overall_feedback=overall_feedback
+    )
+
+    try:
+        db.add(evaluation)
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
+
+    return RedirectResponse(
+        "/mentor/evaluations?success=created",
+        status_code=303
     )

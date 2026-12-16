@@ -1,0 +1,449 @@
+﻿.evaluation-welcome {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 20px;
+    flex-wrap: wrap;
+    padding: 28px;
+    margin-bottom: 24px;
+    background: #ffffff;
+    border: 1px solid #e5eaf1;
+    border-radius: 14px;
+    box-shadow: 0 3px 12px rgba(15, 23, 42, 0.04);
+}
+
+.evaluation-eyebrow {
+    margin: 0 0 9px;
+    color: #0f766e;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.7px;
+}
+
+.evaluation-welcome h2 {
+    margin: 0 0 9px;
+    color: #172b4d;
+    font-size: 23px;
+}
+
+.evaluation-welcome p:last-child {
+    margin: 0;
+    color: #64748b;
+    font-size: 13px;
+    line-height: 1.7;
+}
+
+.evaluation-primary-button,
+.evaluation-secondary-button {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 42px;
+    padding: 11px 18px;
+    border: 0;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 700;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background 0.2s ease;
+}
+
+.evaluation-primary-button {
+    background: #0f766e;
+    color: #ffffff;
+}
+
+.evaluation-primary-button:hover {
+    background: #115e59;
+}
+
+.evaluation-secondary-button {
+    background: #eef2f7;
+    color: #334155;
+}
+
+.evaluation-secondary-button:hover {
+    background: #e2e8f0;
+}
+
+.evaluation-alert {
+    margin-bottom: 20px;
+    padding: 13px 16px;
+    border-radius: 9px;
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.evaluation-alert-success {
+    background: #ecfdf5;
+    border: 1px solid #a7f3d0;
+    color: #047857;
+}
+
+.evaluation-alert-error {
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    color: #b91c1c;
+}
+
+.evaluation-summary {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+    margin-bottom: 25px;
+}
+
+.evaluation-stat-card {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 22px;
+    background: #ffffff;
+    border: 1px solid #e5eaf1;
+    border-radius: 12px;
+    box-shadow: 0 3px 12px rgba(15, 23, 42, 0.04);
+}
+
+.evaluation-stat-card span {
+    color: #64748b;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.evaluation-stat-card strong {
+    color: #172b4d;
+    font-size: 29px;
+}
+
+.evaluation-stat-card small {
+    color: #718096;
+    font-size: 12px;
+}
+
+.evaluation-section,
+.evaluation-student-section {
+    margin-bottom: 25px;
+}
+
+.evaluation-section-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+    flex-wrap: wrap;
+    margin-bottom: 18px;
+}
+
+.evaluation-section-heading h2 {
+    margin: 0 0 6px;
+    color: #172b4d;
+    font-size: 20px;
+}
+
+.evaluation-section-heading p {
+    margin: 0;
+    color: #718096;
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.evaluation-count {
+    padding: 7px 12px;
+    background: #eff6ff;
+    color: #1d4ed8;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.evaluation-list {
+    display: grid;
+    gap: 18px;
+}
+
+.evaluation-card {
+    padding: 23px;
+    background: #ffffff;
+    border: 1px solid #e5eaf1;
+    border-radius: 14px;
+    box-shadow: 0 3px 12px rgba(15, 23, 42, 0.04);
+}
+
+.evaluation-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 15px;
+    flex-wrap: wrap;
+    margin-bottom: 20px;
+}
+
+.evaluation-card-header h3 {
+    margin: 0 0 7px;
+    color: #172b4d;
+    font-size: 18px;
+}
+
+.evaluation-card-header p {
+    margin: 0;
+    color: #718096;
+    font-size: 13px;
+}
+
+.evaluation-score-badge {
+    padding: 9px 13px;
+    background: #ecfdf5;
+    color: #047857;
+    border-radius: 9px;
+    font-size: 14px;
+    font-weight: 800;
+    white-space: nowrap;
+}
+
+.evaluation-score-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+    margin-bottom: 19px;
+}
+
+.evaluation-score-grid > div {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 15px;
+    background: #f8fafc;
+    border: 1px solid #edf0f4;
+    border-radius: 9px;
+}
+
+.evaluation-score-grid span {
+    color: #718096;
+    font-size: 12px;
+}
+
+.evaluation-score-grid strong {
+    color: #172b4d;
+    font-size: 17px;
+}
+
+.evaluation-progress-track {
+    width: 100%;
+    height: 9px;
+    overflow: hidden;
+    background: #e8edf3;
+    border-radius: 20px;
+}
+
+.evaluation-progress-fill {
+    height: 100%;
+    background: #0f766e;
+    border-radius: 20px;
+}
+
+.evaluation-percentage {
+    margin: 8px 0 20px;
+    color: #0f766e;
+    font-size: 12px;
+    font-weight: 700;
+    text-align: right;
+}
+
+.evaluation-feedback {
+    margin-top: 16px;
+    padding: 15px;
+    background: #f8fafc;
+    border-radius: 9px;
+}
+
+.evaluation-feedback h4 {
+    margin: 0 0 8px;
+    color: #172b4d;
+    font-size: 13px;
+}
+
+.evaluation-feedback p {
+    margin: 0;
+    color: #526176;
+    font-size: 13px;
+    line-height: 1.8;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.evaluation-card-footer {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 17px;
+    padding-top: 14px;
+    border-top: 1px solid #edf0f4;
+    color: #718096;
+    font-size: 12px;
+}
+
+.evaluation-empty-state {
+    padding: 45px 24px;
+    background: #ffffff;
+    border: 1px dashed #cbd5e1;
+    border-radius: 14px;
+    text-align: center;
+}
+
+.evaluation-empty-state h3 {
+    margin: 0 0 10px;
+    color: #172b4d;
+    font-size: 19px;
+}
+
+.evaluation-empty-state p {
+    margin: 0 0 18px;
+    color: #718096;
+    font-size: 13px;
+    line-height: 1.7;
+}
+
+.evaluation-form-section {
+    max-width: 950px;
+    padding: 25px;
+    background: #ffffff;
+    border: 1px solid #e5eaf1;
+    border-radius: 14px;
+    box-shadow: 0 3px 12px rgba(15, 23, 42, 0.04);
+}
+
+.evaluation-form {
+    display: flex;
+    flex-direction: column;
+    gap: 19px;
+}
+
+.evaluation-form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.evaluation-form-group label {
+    color: #334155;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.evaluation-form-group label span {
+    color: #dc2626;
+}
+
+.evaluation-form-group input,
+.evaluation-form-group select,
+.evaluation-form-group textarea {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 12px 13px;
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    color: #172b4d;
+    font-family: inherit;
+    font-size: 13px;
+    outline: none;
+}
+
+.evaluation-form-group input:focus,
+.evaluation-form-group select:focus,
+.evaluation-form-group textarea:focus {
+    border-color: #0f766e;
+    box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.1);
+}
+
+.evaluation-form-group textarea {
+    resize: vertical;
+    line-height: 1.7;
+}
+
+.evaluation-form-group small {
+    color: #718096;
+    font-size: 11px;
+    line-height: 1.5;
+}
+
+.evaluation-form-divider {
+    padding-top: 19px;
+    border-top: 1px solid #edf0f4;
+}
+
+.evaluation-form-divider h3 {
+    margin: 0 0 6px;
+    color: #172b4d;
+    font-size: 16px;
+}
+
+.evaluation-form-divider p {
+    margin: 0;
+    color: #718096;
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+.evaluation-score-input-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+}
+
+.evaluation-score-note {
+    padding: 13px 15px;
+    background: #eff6ff;
+    border-radius: 8px;
+    color: #1e40af;
+    font-size: 12px;
+    line-height: 1.7;
+}
+
+.evaluation-form-actions {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 12px;
+    padding-top: 10px;
+}
+
+@media (max-width: 900px) {
+    .evaluation-score-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 600px) {
+    .evaluation-welcome {
+        padding: 20px;
+    }
+
+    .evaluation-summary,
+    .evaluation-score-input-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .evaluation-card {
+        padding: 17px;
+    }
+
+    .evaluation-score-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .evaluation-form-section {
+        padding: 18px;
+    }
+
+    .evaluation-form-actions {
+        flex-direction: column-reverse;
+        align-items: stretch;
+    }
+
+    .evaluation-form-actions a,
+    .evaluation-form-actions button {
+        width: 100%;
+        box-sizing: border-box;
+    }
+}

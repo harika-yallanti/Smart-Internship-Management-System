@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>New Performance Evaluation | InternBridge</title>
+    <link rel="stylesheet" href="/static/css/dashboard.css">
+    <link rel="stylesheet" href="/static/css/mentor.css">
+    <link rel="stylesheet" href="/static/css/evaluation.css">
+</head>
+<body>
+<div class="dashboard-layout">
+    <aside class="sidebar">
+        <div class="brand">
+            <div class="brand-icon">IB</div>
+            <span>InternBridge</span>
+        </div>
+
+        <div class="sidebar-label">MENTOR WORKSPACE</div>
+
+        <nav class="sidebar-nav">
+            <a href="/mentor/dashboard" class="nav-link">
+                <span class="nav-icon">▦</span> Dashboard
+            </a>
+            <a href="/mentor/students" class="nav-link">
+                <span class="nav-icon">♙</span> Assigned Students
+            </a>
+            <a href="/mentor/tasks" class="nav-link">
+                <span class="nav-icon">✓</span> Task Management
+            </a>
+            <a href="/mentor/milestones" class="nav-link">
+                <span class="nav-icon">◆</span> Milestones
+            </a>
+            <a href="/mentor/attendance" class="nav-link">
+                <span class="nav-icon">◷</span> Attendance
+            </a>
+            <a href="/mentor/reports" class="nav-link">📝 Daily Work Reports</a>
+            <a href="/mentor/weekly-reports" class="nav-link">📊 Weekly Work Reports</a>
+            <a href="/mentor/leave-requests" class="nav-link">🗓️ Leave Requests</a>
+            <a href="/mentor/evaluations" class="nav-link active">
+                <span class="nav-icon">★</span> Performance Evaluations
+            </a>
+            <a href="/mentor/analytics" class="nav-link">
+                <span class="nav-icon">▤</span> Analytics
+            </a>
+
+
+</nav>
+
+        <div class="sidebar-bottom">
+            <div class="admin-profile">
+                <div class="avatar">{{ user.full_name[0]|upper }}</div>
+                <div>
+                    <strong>{{ user.full_name }}</strong>
+                    <span>Mentor Account</span>
+                </div>
+            </div>
+
+            <form action="/logout" method="POST">
+                <button type="submit" class="logout-button">↪ Sign out</button>
+            </form>
+        </div>
+    </aside>
+
+    <main class="main-content">
+        <header class="topbar">
+            <div>
+                <span class="topbar-label">MENTOR WORKSPACE</span>
+                <h1>New Performance Evaluation</h1>
+            </div>
+            <div class="topbar-user">{{ user.full_name }}</div>
+        </header>
+
+        <section class="evaluation-welcome">
+            <div>
+                <p class="evaluation-eyebrow">STUDENT PERFORMANCE</p>
+                <h2>Evaluate Student Performance</h2>
+                <p>Provide scores and constructive feedback based on the student's internship performance.</p>
+            </div>
+        </section>
+
+        {% if error %}
+        <div class="evaluation-alert evaluation-alert-error">
+            {% if error == "invalid_student" %}
+                Please select a student assigned to you.
+            {% elif error == "invalid_scores" %}
+                All performance scores must be between 1 and 10.
+            {% elif error == "required_feedback" %}
+                Overall feedback is required.
+            {% elif error == "feedback_too_long" %}
+                Feedback fields cannot exceed 5000 characters.
+            {% else %}
+                Unable to process the evaluation. Please try again.
+            {% endif %}
+        </div>
+        {% endif %}
+
+        {% if applications %}
+        <section class="evaluation-section evaluation-form-section">
+            <div class="evaluation-section-heading">
+                <div>
+                    <h2>Evaluation Details</h2>
+                    <p>Choose an assigned application and provide a score for each criterion.</p>
+                </div>
+            </div>
+
+            <form action="/mentor/evaluations/new" method="POST" class="evaluation-form">
+                <div class="evaluation-form-group">
+                    <label for="application_id">Student and Internship <span>*</span></label>
+                    <select id="application_id" name="application_id" required>
+                        <option value="">Select an assigned student</option>
+                        {% for application in applications %}
+                        <option value="{{ application.id }}">
+                            {{ application.student.user.full_name }} — {{ application.internship.title }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="evaluation-form-divider">
+                    <h3>Performance Scores</h3>
+                    <p>Rate each area from 1 (Needs Improvement) to 10 (Excellent).</p>
+                </div>
+
+                <div class="evaluation-score-input-grid">
+                    <div class="evaluation-form-group">
+                        <label for="task_quality">Task Quality <span>*</span></label>
+                        <input type="number" id="task_quality" name="task_quality"
+                               min="1" max="10" step="1" required>
+                        <small>Quality and accuracy of completed tasks.</small>
+                    </div>
+
+                    <div class="evaluation-form-group">
+                        <label for="communication">Communication <span>*</span></label>
+                        <input type="number" id="communication" name="communication"
+                               min="1" max="10" step="1" required>
+                        <small>Clarity, collaboration, and responsiveness.</small>
+                    </div>
+
+                    <div class="evaluation-form-group">
+                        <label for="punctuality">Punctuality <span>*</span></label>
+                        <input type="number" id="punctuality" name="punctuality"
+                               min="1" max="10" step="1" required>
+                        <small>Timeliness and meeting assigned deadlines.</small>
+                    </div>
+
+                    <div class="evaluation-form-group">
+                        <label for="technical_skills">Technical Skills <span>*</span></label>
+                        <input type="number" id="technical_skills" name="technical_skills"
+                               min="1" max="10" step="1" required>
+                        <small>Technical knowledge and problem-solving ability.</small>
+                    </div>
+                </div>
+
+                <div class="evaluation-score-note">
+                    The overall score and performance percentage will be calculated automatically as the average of the four scores.
+                </div>
+
+                <div class="evaluation-form-divider">
+                    <h3>Written Feedback</h3>
+                    <p>Share specific feedback to help the student understand their performance.</p>
+                </div>
+
+                <div class="evaluation-form-group">
+                    <label for="strengths">Strengths</label>
+                    <textarea id="strengths" name="strengths" rows="4"
+                              maxlength="5000"
+                              placeholder="Describe the student's key strengths..."></textarea>
+                </div>
+
+                <div class="evaluation-form-group">
+                    <label for="improvement_areas">Areas for Improvement</label>
+                    <textarea id="improvement_areas" name="improvement_areas" rows="4"
+                              maxlength="5000"
+                              placeholder="Mention areas where the student can improve..."></textarea>
+                </div>
+
+                <div class="evaluation-form-group">
+                    <label for="overall_feedback">Overall Feedback <span>*</span></label>
+                    <textarea id="overall_feedback" name="overall_feedback" rows="5"
+                              maxlength="5000" required
+                              placeholder="Provide your overall evaluation and recommendations..."></textarea>
+                </div>
+
+                <div class="evaluation-form-actions">
+                    <a href="/mentor/evaluations" class="evaluation-secondary-button">Cancel</a>
+                    <button type="submit" class="evaluation-primary-button">Submit Evaluation</button>
+                </div>
+            </form>
+        </section>
+        {% else %}
+        <section class="evaluation-empty-state">
+            <h3>No Assigned Students</h3>
+            <p>You need an assigned student before you can submit a performance evaluation.</p>
+            <a href="/mentor/students" class="evaluation-primary-button">View Assigned Students</a>
+        </section>
+        {% endif %}
+    </main>
+</div>
+</body>
+</html>

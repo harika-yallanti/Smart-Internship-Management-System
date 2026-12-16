@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Performance Evaluations | InternBridge</title>
+    <link rel="stylesheet" href="/static/css/dashboard.css">
+    <link rel="stylesheet" href="/static/css/mentor.css">
+    <link rel="stylesheet" href="/static/css/evaluation.css">
+</head>
+<body>
+<div class="dashboard-layout">
+    <aside class="sidebar">
+        <div class="brand">
+            <div class="brand-icon">IB</div>
+            <span>InternBridge</span>
+        </div>
+
+        <div class="sidebar-label">MENTOR WORKSPACE</div>
+
+        <nav class="sidebar-nav">
+            <a href="/mentor/dashboard" class="nav-link">
+                <span class="nav-icon">▦</span> Dashboard
+            </a>
+            <a href="/mentor/students" class="nav-link">
+                <span class="nav-icon">♙</span> Assigned Students
+            </a>
+            <a href="/mentor/tasks" class="nav-link">
+                <span class="nav-icon">✓</span> Task Management
+            </a>
+            <a href="/mentor/milestones" class="nav-link">
+                <span class="nav-icon">◆</span> Milestones
+            </a>
+            <a href="/mentor/attendance" class="nav-link">
+                <span class="nav-icon">◷</span> Attendance
+            </a>
+            <a href="/mentor/reports" class="nav-link">📝 Daily Work Reports</a>
+            <a href="/mentor/weekly-reports" class="nav-link">📊 Weekly Work Reports</a>
+            <a href="/mentor/leave-requests" class="nav-link">🗓️ Leave Requests</a>
+            <a href="/mentor/evaluations" class="nav-link active">
+                <span class="nav-icon">★</span> Performance Evaluations
+            </a>
+            <a href="/mentor/analytics" class="nav-link">
+                <span class="nav-icon">▤</span> Analytics
+            </a>
+
+
+
+</nav>
+
+        <div class="sidebar-bottom">
+            <div class="admin-profile">
+                <div class="avatar">{{ user.full_name[0]|upper }}</div>
+                <div>
+                    <strong>{{ user.full_name }}</strong>
+                    <span>Mentor Account</span>
+                </div>
+            </div>
+
+            <form action="/logout" method="POST">
+                <button type="submit" class="logout-button">↪ Sign out</button>
+            </form>
+        </div>
+    </aside>
+
+    <main class="main-content">
+        <header class="topbar">
+            <div>
+                <span class="topbar-label">MENTOR WORKSPACE</span>
+                <h1>Performance Evaluations</h1>
+            </div>
+            <div class="topbar-user">{{ user.full_name }}</div>
+        </header>
+
+        <section class="evaluation-welcome">
+            <div>
+                <p class="evaluation-eyebrow">STUDENT PERFORMANCE</p>
+                <h2>Performance Evaluations</h2>
+                <p>Evaluate assigned students across task quality, communication, punctuality, and technical skills.</p>
+            </div>
+            <a href="/mentor/evaluations/new" class="evaluation-primary-button">+ New Evaluation</a>
+        </section>
+
+        {% if success == "created" %}
+        <div class="evaluation-alert evaluation-alert-success">
+            Performance evaluation submitted successfully.
+        </div>
+        {% endif %}
+
+        {% if error %}
+        <div class="evaluation-alert evaluation-alert-error">
+            {% if error == "invalid_student" %}
+                The selected student is not assigned to you.
+            {% else %}
+                Something went wrong. Please try again.
+            {% endif %}
+        </div>
+        {% endif %}
+
+        <section class="evaluation-summary">
+            <div class="evaluation-stat-card">
+                <span>Total Evaluations</span>
+                <strong>{{ evaluations|length }}</strong>
+                <small>Evaluations submitted by you</small>
+            </div>
+            <div class="evaluation-stat-card">
+                <span>Assigned Applications</span>
+                <strong>{{ applications|length }}</strong>
+                <small>Applications under your mentorship</small>
+            </div>
+        </section>
+
+        <section class="evaluation-section">
+            <div class="evaluation-section-heading">
+                <div>
+                    <h2>Evaluation History</h2>
+                    <p>Review the performance evaluations you have submitted.</p>
+                </div>
+            </div>
+
+            {% if evaluations %}
+                <div class="evaluation-list">
+                    {% for evaluation in evaluations %}
+                    <article class="evaluation-card">
+                        <div class="evaluation-card-header">
+                            <div>
+                                <h3>{{ evaluation.application.student.user.full_name }}</h3>
+                                <p>{{ evaluation.application.internship.title }}</p>
+                            </div>
+                            <span class="evaluation-score-badge">
+                                {{ "%.2f"|format(evaluation.overall_score) }}/10
+                            </span>
+                        </div>
+
+                        <div class="evaluation-score-grid">
+                            <div>
+                                <span>Task Quality</span>
+                                <strong>{{ evaluation.task_quality }}/10</strong>
+                            </div>
+                            <div>
+                                <span>Communication</span>
+                                <strong>{{ evaluation.communication }}/10</strong>
+                            </div>
+                            <div>
+                                <span>Punctuality</span>
+                                <strong>{{ evaluation.punctuality }}/10</strong>
+                            </div>
+                            <div>
+                                <span>Technical Skills</span>
+                                <strong>{{ evaluation.technical_skills }}/10</strong>
+                            </div>
+                        </div>
+
+                        <div class="evaluation-progress-track">
+                            <div class="evaluation-progress-fill"
+                                 style="width: {{ evaluation.performance_percentage }}%;"></div>
+                        </div>
+                        <p class="evaluation-percentage">
+                            {{ "%.2f"|format(evaluation.performance_percentage) }}% overall performance
+                        </p>
+
+                        {% if evaluation.strengths %}
+                        <div class="evaluation-feedback">
+                            <h4>Strengths</h4>
+                            <p>{{ evaluation.strengths }}</p>
+                        </div>
+                        {% endif %}
+
+                        {% if evaluation.improvement_areas %}
+                        <div class="evaluation-feedback">
+                            <h4>Areas for Improvement</h4>
+                            <p>{{ evaluation.improvement_areas }}</p>
+                        </div>
+                        {% endif %}
+
+                        <div class="evaluation-feedback">
+                            <h4>Overall Feedback</h4>
+                            <p>{{ evaluation.overall_feedback }}</p>
+                        </div>
+
+                        <div class="evaluation-card-footer">
+                            <span>Evaluated on {{ evaluation.created_at.strftime("%d %b %Y") }}</span>
+                        </div>
+                    </article>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="evaluation-empty-state">
+                    <h3>No Evaluations Yet</h3>
+                    <p>You haven't submitted any performance evaluations.</p>
+                    {% if applications %}
+                    <a href="/mentor/evaluations/new" class="evaluation-primary-button">Create First Evaluation</a>
+                    {% else %}
+                    <p>Evaluations will be available once students are assigned to you.</p>
+                    {% endif %}
+                </div>
+            {% endif %}
+        </section>
+    </main>
+</div>
+</body>
+</html>

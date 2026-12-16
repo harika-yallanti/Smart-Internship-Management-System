@@ -35,7 +35,8 @@ from app.models import (
     DailyWorkReport,
     WeeklyWorkReport,
     LeaveRequest,
-    InternshipMilestone
+    InternshipMilestone,
+    PerformanceEvaluation
 )
 from app.services.ai_resume_service import analyze_resume
 from app.services.skill_match_service import analyze_resume_skill_match
@@ -2284,5 +2285,43 @@ def student_milestones(
             "total_milestones": total_milestones,
             "completed_milestones": completed_milestones,
             "milestone_completion_percentage": milestone_completion_percentage
+        }
+    )
+
+@router.get("/evaluations")
+def student_evaluations(
+    request: Request,
+    db: Session = Depends(get_db)
+):
+    access = get_student_access(request, db)
+
+    if isinstance(access, RedirectResponse):
+        return access
+
+    user, student = access
+
+    evaluations = (
+        db.query(PerformanceEvaluation)
+        .join(
+            InternshipApplication,
+            PerformanceEvaluation.application_id == InternshipApplication.id
+        )
+        .filter(
+            InternshipApplication.student_id == student.id
+        )
+        .order_by(
+            PerformanceEvaluation.created_at.desc()
+        )
+        .all()
+    )
+
+    return templates.TemplateResponse(
+        request=request,
+        name="student_evaluations.html",
+        context={
+            "request": request,
+            "user": user,
+            "student": student,
+            "evaluations": evaluations
         }
     )

@@ -476,6 +476,71 @@ class MentorAssignment(Base):
     assigned_by_user = relationship("User")
 
 
+class PerformanceEvaluation(Base):
+    __tablename__ = "performance_evaluations"
+
+    __table_args__ = (
+        CheckConstraint(
+            "task_quality BETWEEN 1 AND 10",
+            name="check_evaluation_task_quality"
+        ),
+        CheckConstraint(
+            "communication BETWEEN 1 AND 10",
+            name="check_evaluation_communication"
+        ),
+        CheckConstraint(
+            "punctuality BETWEEN 1 AND 10",
+            name="check_evaluation_punctuality"
+        ),
+        CheckConstraint(
+            "technical_skills BETWEEN 1 AND 10",
+            name="check_evaluation_technical_skills"
+        ),
+        Index("ix_performance_evaluations_application_id", "application_id"),
+        Index("ix_performance_evaluations_mentor_id", "mentor_id")
+    )
+
+    id = Column(Integer, primary_key=True, index=True)
+
+    application_id = Column(
+        Integer,
+        ForeignKey("internship_applications.id", ondelete="CASCADE"),
+        nullable=False
+    )
+
+    mentor_id = Column(
+        Integer,
+        ForeignKey("mentor_profiles.id", ondelete="RESTRICT"),
+        nullable=False
+    )
+
+    task_quality = Column(Integer, nullable=False)
+    communication = Column(Integer, nullable=False)
+    punctuality = Column(Integer, nullable=False)
+    technical_skills = Column(Integer, nullable=False)
+
+    overall_score = Column(Numeric(4, 2), nullable=False)
+    performance_percentage = Column(Numeric(5, 2), nullable=False)
+
+    strengths = Column(Text, nullable=True)
+    improvement_areas = Column(Text, nullable=True)
+    overall_feedback = Column(Text, nullable=False)
+
+    created_at = Column(
+        DateTime,
+        default=get_utc_now,
+        nullable=False
+    )
+
+    updated_at = Column(
+        DateTime,
+        default=get_utc_now,
+        onupdate=get_utc_now,
+        nullable=False
+    )
+
+    application = relationship("InternshipApplication")
+    mentor = relationship("MentorProfile")
 class Task(Base):
     __tablename__ = "tasks"
 
