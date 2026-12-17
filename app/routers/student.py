@@ -18,7 +18,7 @@ import zipfile
 
 from fastapi import APIRouter, Depends, Form, Request
 from fastapi.responses import RedirectResponse
-from fastapi.templating import Jinja2Templates
+from app.services.template_service import templates
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
 
@@ -40,10 +40,11 @@ from app.models import (
 )
 from app.services.ai_resume_service import analyze_resume
 from app.services.skill_match_service import analyze_resume_skill_match
+from app.services.notification_service import create_notification
 
 router = APIRouter(prefix="/student", tags=["Student"])
 
-templates = Jinja2Templates(directory="app/templates")
+
 
 
 def get_student_access(request: Request, db: Session):
@@ -94,7 +95,7 @@ INDIA_TIMEZONE = ZoneInfo("Asia/Kolkata")
 def get_india_now():
     return datetime.now(timezone.utc).astimezone(INDIA_TIMEZONE)
 
-templates.env.filters["india_time"] = format_india_time
+
 
 
 @router.get("/internships")
@@ -1065,6 +1066,15 @@ def submit_student_task(
 
         task.status = "submitted"
         task.submitted_at = get_utc_now()
+
+        create_notification(
+            db=db,
+            user_id=task.mentor.user.id,
+            title="Task Submitted",
+            message=f"A student submitted the task: {task.title}.",
+            notification_type="task",
+            action_url=f"/mentor/tasks/{task.id}"
+        )
 
         db.commit()
 

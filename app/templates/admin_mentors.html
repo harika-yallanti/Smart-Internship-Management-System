@@ -25,7 +25,8 @@
             <a href="/admin/internships">▤ Internship Management</a>
             <a href="/admin/mentors" class="active">Mentor Management</a>
             <a href="/dashboard">↗ User Workspace</a>
-        </nav>
+            <a href="/notifications" class="nav-link">Notifications</a>
+</nav>
 
         <div class="sidebar-bottom">
             <div class="admin-profile">
@@ -37,6 +38,7 @@
             </div>
 
             <form action="/logout" method="POST">
+    {% include "_csrf_field.html" %}
                 <button type="submit" class="logout-button">↪ Sign out</button>
             </form>
         </div>
@@ -134,6 +136,7 @@
                                     method="POST"
                                     class="mentor-company-form"
                                 >
+    {% include "_csrf_field.html" %}
                                     <select name="company_id" required>
                                         <option value="0"
                                             {% if not mentor.company_id %}selected{% endif %}>

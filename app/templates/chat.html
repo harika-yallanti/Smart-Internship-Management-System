@@ -1,0 +1,428 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chat | InternBridge</title>
+    <link rel="stylesheet" href="/static/css/dashboard.css">
+    <link rel="stylesheet" href="/static/css/chat.css">
+</head>
+<body>
+<div class="dashboard-layout">
+    <aside class="sidebar">
+        <div class="brand">
+            <div class="brand-icon">IB</div>
+            <span>InternBridge</span>
+        </div>
+
+        {% if user.role == "student" %}
+        <div class="sidebar-label">STUDENT WORKSPACE</div>
+        <nav class="sidebar-nav">
+            <a href="/dashboard" class="nav-link">▦ Dashboard</a>
+            <a href="/student/internships" class="nav-link">▤ Browse Internships</a>
+            <a href="/student/applications" class="nav-link">▣ My Applications</a>
+            <a href="/student/resumes" class="nav-link">📄 My Resumes</a>
+            <a href="/student/tasks" class="nav-link">📋 My Tasks</a>
+            <a href="/student/milestones" class="nav-link">◆ My Milestones</a>
+            <a href="/student/attendance" class="nav-link">◷ My Attendance</a>
+            <a href="/student/reports" class="nav-link">📝 Daily Work Reports</a>
+            <a href="/student/weekly-reports" class="nav-link">📊 Weekly Work Reports</a>
+            <a href="/student/evaluations" class="nav-link">★ My Evaluations</a>
+            <a href="/student/leave" class="nav-link">🗓️ Leave Management</a>
+            <a href="/chat" class="nav-link active">💬 Chat</a>
+            <a href="/notifications" class="nav-link">Notifications</a>
+</nav>
+
+        {% elif user.role == "company" %}
+        <div class="sidebar-label">COMPANY WORKSPACE</div>
+        <nav class="sidebar-nav">
+            <a href="/dashboard" class="nav-link">
+                <span class="nav-icon">▦</span> Dashboard
+            </a>
+            <a href="/company/internships" class="nav-link">
+                <span class="nav-icon">▤</span> My Internships
+            </a>
+            {% if company_profile and company_profile.is_approved %}
+            <a href="/company/internships/new" class="nav-link">
+                <span class="nav-icon">＋</span> Post Internship
+            </a>
+            {% endif %}
+            <a href="/company/applications" class="nav-link">
+                <span class="nav-icon">♙</span> Applications
+            </a>
+            <a href="/chat" class="nav-link active">
+                <span class="nav-icon">💬</span> Chat
+            </a>
+            <a href="/notifications" class="nav-link">Notifications</a>
+</nav>
+
+        {% elif user.role == "mentor" %}
+        <div class="sidebar-label">MENTOR WORKSPACE</div>
+        <nav class="sidebar-nav">
+            <a href="/mentor/dashboard" class="nav-link">
+                <span class="nav-icon">▦</span> Dashboard
+            </a>
+            <a href="/mentor/students" class="nav-link">
+                <span class="nav-icon">♙</span> Assigned Students
+            </a>
+            <a href="/mentor/tasks" class="nav-link">
+                <span class="nav-icon">✓</span> Task Management
+            </a>
+            <a href="/mentor/milestones" class="nav-link">
+                <span class="nav-icon">◆</span> Milestones
+            </a>
+            <a href="/mentor/attendance" class="nav-link">
+                <span class="nav-icon">◷</span> Attendance
+            </a>
+            <a href="/mentor/reports" class="nav-link">📝 Daily Work Reports</a>
+            <a href="/mentor/weekly-reports" class="nav-link">📊 Weekly Work Reports</a>
+            <a href="/mentor/leave-requests" class="nav-link">🗓️ Leave Requests</a>
+            <a href="/mentor/evaluations" class="nav-link">
+                <span class="nav-icon">★</span> Performance Evaluations
+            </a>
+            <a href="/mentor/analytics" class="nav-link">
+                <span class="nav-icon">▤</span> Analytics
+            </a>
+            <a href="/chat" class="nav-link active">
+                <span class="nav-icon">💬</span> Chat
+            </a>
+            <a href="/notifications" class="nav-link">Notifications</a>
+</nav>
+        {% endif %}
+
+        <div class="sidebar-bottom">
+            <div class="admin-profile">
+                <div class="avatar">{{ user.full_name[0]|upper }}</div>
+                <div>
+                    <strong>{{ user.full_name }}</strong>
+                    <span>{{ user.role|capitalize }}</span>
+                </div>
+            </div>
+
+            <form action="/logout" method="POST">
+    {% include "_csrf_field.html" %}
+                <button type="submit" class="logout-button">↪ Sign out</button>
+            </form>
+        </div>
+    </aside>
+
+    <main class="main-content chat-main">
+        <header class="topbar">
+            <div>
+                <span class="chat-breadcrumb">Workspace / Chat</span>
+                <h1>Chat</h1>
+            </div>
+            <div class="chat-account-status">
+                <span class="chat-status-dot"></span>
+                Account active
+            </div>
+        </header>
+
+        <section class="chat-page-heading">
+            <div>
+                <h2>Messages</h2>
+                <p>Communicate with your internship team in real time.</p>
+            </div>
+        </section>
+
+        <section class="chat-workspace">
+            <aside class="chat-conversation-panel">
+                <div class="chat-panel-heading">
+                    <div>
+                        <h3>Conversations</h3>
+                        <span>{{ applications|length }} assigned application(s)</span>
+                    </div>
+                </div>
+
+                <div class="chat-conversation-list">
+                    {% if applications %}
+                        {% for application in applications %}
+                        <a href="/chat/{{ application.id }}"
+                           class="chat-conversation-item {% if active_application and active_application.id == application.id %}selected{% endif %}">
+                            <div class="chat-conversation-avatar">
+                                {{ application.student.user.full_name[0]|upper }}
+                            </div>
+                            <div class="chat-conversation-details">
+                                <strong>{{ application.student.user.full_name }}</strong>
+                                <span>{{ application.internship.title }}</span>
+                                {% set conversation = conversation_map.get(application.id) %}
+                                {% if conversation and conversation.messages %}
+                                <small>{{ conversation.messages[-1].content }}</small>
+                                {% else %}
+                                <small>Start a conversation</small>
+                                {% endif %}
+                            </div>
+                            <span class="chat-conversation-arrow">›</span>
+                        </a>
+                        {% endfor %}
+                    {% else %}
+                    <div class="chat-list-empty">
+                        <span>💬</span>
+                        <strong>No conversations available</strong>
+                        <p>Conversations become available after a mentor is assigned to an internship application.</p>
+                    </div>
+                    {% endif %}
+                </div>
+                                <div class="chat-direct-section">
+                    <div class="chat-direct-heading">
+                        <h4>Direct Messages</h4>
+                        <span>{{ direct_conversations|length }}</span>
+                    </div>
+
+                    <div class="chat-conversation-list">
+                        {% if direct_conversations %}
+                            {% for item in direct_conversations %}
+                            <a href="/chat/direct/conversation/{{ item.conversation.id }}"
+                               class="chat-conversation-item {% if active_direct_conversation and active_direct_conversation.id == item.conversation.id %}selected{% endif %}">
+                                <div class="chat-conversation-avatar">
+                                    {{ item.display_name[0]|upper }}
+                                </div>
+                                <div class="chat-conversation-details">
+                                    <strong>{{ item.display_name }}</strong>
+                                    <span>{{ item.other_user.role|title }}</span>
+                                    {% if item.conversation.messages %}
+                                    <small>{{ item.conversation.messages[-1].content }}</small>
+                                    {% else %}
+                                    <small>Start a conversation</small>
+                                    {% endif %}
+                                </div>
+                                <span class="chat-conversation-arrow">›</span>
+                            </a>
+                            {% endfor %}
+                        {% else %}
+                        <div class="chat-list-empty">
+                            <strong>No direct messages yet</strong>
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <div class="chat-direct-heading">
+                        <h4>Available Contacts</h4>
+                    </div>
+
+                    <div class="chat-conversation-list">
+                        {% if direct_contacts %}
+                            {% for contact in direct_contacts %}
+                            <div class="chat-conversation-item">
+                                <div class="chat-conversation-avatar">
+                                    {{ contact.display_name[0]|upper }}
+                                </div>
+                                <div class="chat-conversation-details">
+                                    <strong>{{ contact.display_name }}</strong>
+                                    <span>{{ contact.role|title }}</span>
+                                </div>
+                                <form method="post" action="/chat/direct/{{ contact.user.id }}">
+    {% include "_csrf_field.html" %}
+                                    <button type="submit">Message</button>
+                                </form>
+                            </div>
+                            {% endfor %}
+                        {% else %}
+                        <div class="chat-list-empty">
+                            <strong>No eligible contacts available</strong>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </aside>
+
+            <section class="chat-message-panel">
+                {% if active_conversation and (active_application or active_direct_conversation) %}
+                <div class="chat-header">
+                    {% if active_direct_conversation %}
+                    <div class="chat-header-avatar">
+                        {{ direct_recipient.display_name[0]|upper }}
+                    </div>
+                    <div class="chat-header-details">
+                        <h3>{{ direct_recipient.display_name }}</h3>
+                        <p>{{ direct_recipient.role|title }} · Direct Message</p>
+                    </div>
+                    {% else %}
+                    <div class="chat-header-avatar">
+                        {{ active_application.student.user.full_name[0]|upper }}
+                    </div>
+                    <div class="chat-header-details">
+                        <h3>{{ active_application.internship.title }}</h3>
+                        <p>{{ active_application.student.user.full_name }} · Internship team</p>
+                    </div>
+                    {% endif %}
+                    <span class="chat-live-status" id="chatConnectionStatus">
+                        Connecting...
+                    </span>
+                </div>
+
+                <div class="chat-messages" id="chatMessages">
+                    {% for message in messages %}
+                    <article class="chat-message {% if message.sender_user_id == user.id %}own-message{% else %}received-message{% endif %}">
+                        <div class="chat-message-sender">{{ message.sender.full_name }}</div>
+                        <div class="chat-message-bubble">{{ message.content }}</div>
+                        <time class="chat-message-time">{{ message.sent_at|india_time }}</time>
+                    </article>
+                    {% endfor %}
+                </div>
+
+                <div class="chat-error" id="chatError" role="status" aria-live="polite"></div>
+
+                <form class="chat-composer" id="chatForm">
+                    <textarea
+                        id="chatInput"
+                        name="content"
+                        maxlength="2000"
+                        rows="1"
+                        placeholder="Type your message..."
+                        aria-label="Type your message"
+                        required></textarea>
+                    <div class="chat-composer-footer">
+                        <span id="chatCharacterCount">0 / 2000</span>
+                        <button type="submit" id="chatSendButton" disabled>
+                            Send <span>➤</span>
+                        </button>
+                    </div>
+                </form>
+
+                <div id="chatConfig"
+                     data-conversation-id="{{ active_conversation.id }}"
+                     data-user-id="{{ user.id }}"
+                     hidden></div>
+                {% else %}
+                <div class="chat-welcome">
+                    <div class="chat-welcome-icon">💬</div>
+                    <h2>Select a conversation</h2>
+                    <p>Choose an application from the conversation list to view messages and start chatting with its internship team.</p>
+                </div>
+                {% endif %}
+            </section>
+        </section>
+    </main>
+</div>
+
+{% if active_conversation and (active_application or active_direct_conversation) %}
+<script>
+(() => {
+    const config = document.getElementById("chatConfig");
+    const messagesContainer = document.getElementById("chatMessages");
+    const form = document.getElementById("chatForm");
+    const input = document.getElementById("chatInput");
+    const sendButton = document.getElementById("chatSendButton");
+    const characterCount = document.getElementById("chatCharacterCount");
+    const connectionStatus = document.getElementById("chatConnectionStatus");
+    const errorBox = document.getElementById("chatError");
+
+    const conversationId = config.dataset.conversationId;
+    const currentUserId = Number(config.dataset.userId);
+    const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
+    const socketUrl = `${protocol}//${window.location.host}/chat/ws/${conversationId}`;
+
+    let socket = null;
+
+    function showError(message) {
+        errorBox.textContent = message || "";
+    }
+
+    function scrollToLatest() {
+        messagesContainer.scrollTop = messagesContainer.scrollHeight;
+    }
+
+    function appendMessage(message) {
+        const article = document.createElement("article");
+        article.className = `chat-message ${Number(message.sender_user_id) === currentUserId ? "own-message" : "received-message"}`;
+
+        const sender = document.createElement("div");
+        sender.className = "chat-message-sender";
+        sender.textContent = message.sender_name;
+
+        const bubble = document.createElement("div");
+        bubble.className = "chat-message-bubble";
+        bubble.textContent = message.content;
+
+        const time = document.createElement("time");
+        time.className = "chat-message-time";
+        time.textContent = message.sent_at;
+
+        article.append(sender, bubble, time);
+        messagesContainer.appendChild(article);
+        scrollToLatest();
+    }
+
+    function updateSendButton() {
+        const hasContent = input.value.trim().length > 0;
+        const connected = socket && socket.readyState === WebSocket.OPEN;
+        sendButton.disabled = !hasContent || !connected;
+        characterCount.textContent = `${input.value.length} / 2000`;
+    }
+
+    function connectSocket() {
+        socket = new WebSocket(socketUrl);
+
+        socket.addEventListener("open", () => {
+            connectionStatus.textContent = "Live";
+            connectionStatus.classList.add("connected");
+            showError("");
+            updateSendButton();
+        });
+
+        socket.addEventListener("message", (event) => {
+            let data;
+
+            try {
+                data = JSON.parse(event.data);
+            } catch {
+                return;
+            }
+
+            if (data.type === "message" && data.message) {
+                appendMessage(data.message);
+                showError("");
+            } else if (data.type === "error") {
+                showError(data.message);
+            }
+        });
+
+        socket.addEventListener("close", () => {
+            connectionStatus.textContent = "Disconnected";
+            connectionStatus.classList.remove("connected");
+            updateSendButton();
+            showError("Chat connection was closed. Reload this page to reconnect.");
+        });
+
+        socket.addEventListener("error", () => {
+            showError("Unable to connect to chat. Please check your connection.");
+        });
+    }
+
+    form.addEventListener("submit", (event) => {
+        event.preventDefault();
+
+        const content = input.value.trim();
+
+        if (!content || content.length > 2000 || !socket || socket.readyState !== WebSocket.OPEN) {
+            return;
+        }
+
+        socket.send(JSON.stringify({
+            type: "message",
+            content: content
+        }));
+
+        input.value = "";
+        updateSendButton();
+        input.focus();
+    });
+
+    input.addEventListener("input", updateSendButton);
+
+    input.addEventListener("keydown", (event) => {
+        if (event.key === "Enter" && !event.shiftKey) {
+            event.preventDefault();
+            form.requestSubmit();
+        }
+    });
+
+    scrollToLatest();
+    connectSocket();
+})();
+</script>
+{% endif %}
+</body>
+</html>

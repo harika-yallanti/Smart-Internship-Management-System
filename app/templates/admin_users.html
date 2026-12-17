@@ -25,7 +25,8 @@
             <a href="/admin/internships">▤ Internship Management</a>
             <a href="/admin/mentors"> Mentor Management</a>
             <a href="/dashboard">↗ User Workspace</a>
-        </nav>
+            <a href="/notifications" class="nav-link">Notifications</a>
+</nav>
 
         <div class="sidebar-bottom">
             <div class="admin-profile">
@@ -39,6 +40,7 @@
             </div>
 
             <form action="/logout" method="POST">
+    {% include "_csrf_field.html" %}
                 <button type="submit" class="logout-button">
                     ↪ Sign out
                 </button>
@@ -155,6 +157,7 @@
                                     method="POST"
                                     class="status-form"
                                 >
+    {% include "_csrf_field.html" %}
                                     {% if account.is_active %}
                                     <input type="hidden" name="is_active" value="false">
                                     <button type="submit" class="action-button deactivate">

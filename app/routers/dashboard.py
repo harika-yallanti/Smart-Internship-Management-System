@@ -2,7 +2,7 @@ from datetime import datetime
 
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import RedirectResponse
-from fastapi.templating import Jinja2Templates
+from app.services.template_service import templates
 from sqlalchemy.orm import Session
 
 from app.database import get_db
@@ -23,7 +23,7 @@ from app.services.progress_service import (
 
 router = APIRouter(tags=["Dashboard"])
 
-templates = Jinja2Templates(directory="app/templates")
+
 
 
 def get_student_progress(db: Session, student_id: int):

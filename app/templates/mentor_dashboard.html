@@ -37,10 +37,15 @@
             <a href="/mentor/reports" class="nav-link">📝 Daily Work Reports</a>
             <a href="/mentor/weekly-reports" class="nav-link">📊 Weekly Work Reports</a>
             <a href="/mentor/leave-requests" class="nav-link">🗓️ Leave Requests</a>
+            <a href="/mentor/evaluations" class="nav-link"><span class="nav-icon">★</span> Performance Evaluations</a>
             <a href="/mentor/analytics" class="nav-link">
                 <span class="nav-icon">▤</span> Analytics
             </a>
-        </nav>
+            <a href="/chat" class="nav-link">
+                <span class="nav-icon">💬</span> Chat
+            </a>
+            <a href="/notifications" class="nav-link">Notifications</a>
+</nav>
 
     <div class="sidebar-bottom">
         <div class="admin-profile">
@@ -52,6 +57,7 @@
         </div>
 
         <form action="/logout" method="POST">
+    {% include "_csrf_field.html" %}
             <button type="submit" class="logout-button">↪ Sign out</button>
         </form>
     </div>
@@ -263,16 +269,19 @@
     </div>
 </section>
 
+
 <section class="content-section">
     <div class="section-heading">
         <div>
             <h2>Student Progress Tracking</h2>
-            <p>Monitor task completion across your assigned students.</p>
+            <p>Monitor task completion, milestones, and work reports across your assigned students.</p>
         </div>
         <a href="/mentor/students" class="section-link">View All Students</a>
     </div>
 
-    {% if student_progress %}
+    {% set progress_items = student_progress|list %}
+
+    {% if progress_items %}
     <div class="mentor-table-wrapper">
         <table class="mentor-table">
             <thead>
@@ -283,24 +292,69 @@
                     <th>In Progress</th>
                     <th>Submitted</th>
                     <th>Overdue</th>
-                    <th>Completion</th>
+                    <th>Task Completion</th>
+                    <th>Milestones</th>
+                    <th>Daily Reports</th>
+                    <th>Weekly Reports</th>
                 </tr>
             </thead>
             <tbody>
-                {% for progress in student_progress %}
-                {% set student = applications | selectattr('student.id', 'equalto', progress.student_id) | first %}
+                {% for progress in progress_items %}
+                {% set student = applications | selectattr('student.id', 'equalto', progress.student_id) | first | default(none) %}
+                {% set daily_reports = progress.get('daily_reports', {}) %}
+                {% set weekly_reports = progress.get('weekly_reports', {}) %}
+
                 <tr>
                     <td>
-                        <strong>{{ student.student.user.full_name }}</strong>
-                        <span>{{ student.student.user.email }}</span>
+                        {% if student %}
+                            <strong>{{ student.student.user.full_name }}</strong>
+                            <span>{{ student.student.user.email }}</span>
+                        {% else %}
+                            <strong>Student unavailable</strong>
+                        {% endif %}
                     </td>
-                    <td>{{ progress.total_tasks }}</td>
-                    <td>{{ progress.completed }}</td>
-                    <td>{{ progress.in_progress }}</td>
-                    <td>{{ progress.submitted }}</td>
-                    <td>{{ progress.overdue }}</td>
+
+                    <td>{{ progress.get('total_tasks', 0) }}</td>
+                    <td>{{ progress.get('completed', 0) }}</td>
+                    <td>{{ progress.get('in_progress', 0) }}</td>
+                    <td>{{ progress.get('submitted', 0) }}</td>
+                    <td>{{ progress.get('overdue', 0) }}</td>
+
                     <td>
-                        <strong>{{ progress.completion_percentage }}%</strong>
+                        <strong>{{ progress.get('completion_percentage', 0) }}%</strong>
+                    </td>
+
+                    <td>
+                        <strong>{{ progress.get('milestone_completion_percentage', 0) }}%</strong>
+                        <span>
+                            {{ progress.get('completed_milestones', 0) }}
+                            /
+                            {{ progress.get('total_milestones', 0) }} completed
+                        </span>
+                    </td>
+
+                    <td>
+                        <strong>
+                            {{ daily_reports.get('submitted', 0)
+                            + daily_reports.get('reviewed', 0)
+                            + daily_reports.get('needs_revision', 0) }}
+                            Total
+                        </strong>
+                        <span>Submitted: {{ daily_reports.get('submitted', 0) }}</span>
+                        <span>Reviewed: {{ daily_reports.get('reviewed', 0) }}</span>
+                        <span>Needs Revision: {{ daily_reports.get('needs_revision', 0) }}</span>
+                    </td>
+
+                    <td>
+                        <strong>
+                            {{ weekly_reports.get('submitted', 0)
+                            + weekly_reports.get('reviewed', 0)
+                            + weekly_reports.get('needs_revision', 0) }}
+                            Total
+                        </strong>
+                        <span>Submitted: {{ weekly_reports.get('submitted', 0) }}</span>
+                        <span>Reviewed: {{ weekly_reports.get('reviewed', 0) }}</span>
+                        <span>Needs Revision: {{ weekly_reports.get('needs_revision', 0) }}</span>
                     </td>
                 </tr>
                 {% endfor %}
@@ -310,7 +364,7 @@
     {% else %}
     <div class="empty-state">
         <h3>No student progress available</h3>
-        <p>Progress will appear when tasks are assigned to your students.</p>
+        <p>Progress will appear when students are assigned and their activities are recorded.</p>
     </div>
     {% endif %}
 </section>

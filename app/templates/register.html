@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token }}">
     <title>Create Account | InternBridge</title>
     <link rel="stylesheet" href="/static/css/auth.css?v=2">
 </head>
@@ -97,6 +98,7 @@
             {% endif %}
 
             <form action="/register" method="POST">
+    {% include "_csrf_field.html" %}
 
                 <div class="form-grid">
 

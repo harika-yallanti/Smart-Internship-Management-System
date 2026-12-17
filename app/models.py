@@ -976,3 +976,215 @@ class InternshipMilestone(Base):
     application = relationship("InternshipApplication")
 
     mentor = relationship("MentorProfile")
+
+
+class ChatConversation(Base):
+    __tablename__ = "chat_conversations"
+
+    __table_args__ = (
+        Index(
+            "ix_chat_conversations_updated_at",
+            "updated_at"
+        ),
+        CheckConstraint(
+            "conversation_type IN ('group', 'direct')",
+            name="check_chat_conversation_type"
+        ),
+        CheckConstraint(
+            "(conversation_type = 'group' AND application_id IS NOT NULL AND direct_pair_key IS NULL) OR "
+            "(conversation_type = 'direct' AND application_id IS NULL AND direct_pair_key IS NOT NULL)",
+            name="check_chat_conversation_reference"
+        ),
+    )
+
+    id = Column(Integer, primary_key=True, index=True)
+
+    conversation_type = Column(
+        String(10),
+        default="group",
+        nullable=False
+    )
+
+    application_id = Column(
+        Integer,
+        ForeignKey("internship_applications.id", ondelete="CASCADE"),
+        unique=True,
+        nullable=True
+    )
+
+    direct_pair_key = Column(
+        String(50),
+        unique=True,
+        nullable=True
+    )
+
+    created_at = Column(
+        DateTime,
+        default=get_utc_now,
+        nullable=False
+    )
+
+    updated_at = Column(
+        DateTime,
+        default=get_utc_now,
+        onupdate=get_utc_now,
+        nullable=False
+    )
+
+    application = relationship("InternshipApplication")
+
+    participants = relationship(
+        "ChatParticipant",
+        back_populates="conversation",
+        cascade="all, delete-orphan"
+    )
+
+    messages = relationship(
+        "ChatMessage",
+        back_populates="conversation",
+        cascade="all, delete-orphan",
+        order_by="ChatMessage.sent_at"
+    )
+
+
+class ChatParticipant(Base):
+    __tablename__ = "chat_participants"
+
+    __table_args__ = (
+        UniqueConstraint(
+            "conversation_id",
+            "user_id",
+            name="uq_chat_participant_conversation_user"
+        ),
+        Index("ix_chat_participants_user", "user_id"),
+    )
+
+    id = Column(Integer, primary_key=True, index=True)
+
+    conversation_id = Column(
+        Integer,
+        ForeignKey("chat_conversations.id", ondelete="CASCADE"),
+        nullable=False
+    )
+
+    user_id = Column(
+        Integer,
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False
+    )
+
+    joined_at = Column(
+        DateTime,
+        default=get_utc_now,
+        nullable=False
+    )
+
+    conversation = relationship(
+        "ChatConversation",
+        back_populates="participants"
+    )
+
+    user = relationship("User")
+
+class ChatMessage(Base):
+    __tablename__ = "chat_messages"
+
+    __table_args__ = (
+        Index(
+            "ix_chat_messages_conversation_sent",
+            "conversation_id",
+            "sent_at"
+        ),
+        Index(
+            "ix_chat_messages_sender",
+            "sender_user_id"
+        ),
+    )
+
+    id = Column(Integer, primary_key=True, index=True)
+
+    conversation_id = Column(
+        Integer,
+        ForeignKey("chat_conversations.id", ondelete="CASCADE"),
+        nullable=False
+    )
+
+    sender_user_id = Column(
+        Integer,
+        ForeignKey("users.id", ondelete="RESTRICT"),
+        nullable=False
+    )
+
+    content = Column(Text, nullable=False)
+
+    sent_at = Column(
+        DateTime,
+        default=get_utc_now,
+        nullable=False
+    )
+
+    is_read = Column(
+        Boolean,
+        default=False,
+        nullable=False
+    )
+
+    read_at = Column(DateTime, nullable=True)
+
+    conversation = relationship(
+        "ChatConversation",
+        back_populates="messages"
+    )
+
+    sender = relationship("User")
+
+class Notification(Base):
+    __tablename__ = "notifications"
+
+    __table_args__ = (
+        Index(
+            "ix_notifications_user_created",
+            "user_id",
+            "created_at"
+        ),
+        Index(
+            "ix_notifications_user_unread",
+            "user_id",
+            "is_read"
+        ),
+    )
+
+    id = Column(Integer, primary_key=True, index=True)
+
+    user_id = Column(
+        Integer,
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False
+    )
+
+    title = Column(String(180), nullable=False)
+
+    message = Column(Text, nullable=False)
+
+    notification_type = Column(
+        String(50),
+        nullable=False
+    )
+
+    action_url = Column(String(500), nullable=True)
+
+    is_read = Column(
+        Boolean,
+        default=False,
+        nullable=False
+    )
+
+    created_at = Column(
+        DateTime,
+        default=get_utc_now,
+        nullable=False
+    )
+
+    read_at = Column(DateTime, nullable=True)
+
+    user = relationship("User")

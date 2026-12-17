@@ -4,7 +4,7 @@ from pathlib import Path
 
 from fastapi import APIRouter, Depends, Form, Request
 from fastapi.responses import FileResponse, RedirectResponse
-from fastapi.templating import Jinja2Templates
+from app.services.template_service import templates
 from sqlalchemy.orm import Session
 
 from app.config import settings
@@ -17,6 +17,7 @@ from app.models import (
     Resume
 )
 from app.services.skill_match_service import analyze_resume_skill_match
+from app.services.notification_service import create_notification
 
 from sqlalchemy import or_
 from app.models import (
@@ -32,7 +33,7 @@ from app.models import (
 
 router = APIRouter(prefix="/company", tags=["Company"])
 
-templates = Jinja2Templates(directory="app/templates")
+
 
 
 def get_company_access(request: Request, db: Session):
@@ -672,7 +673,19 @@ def update_application_status(
             status_code=303
         )
 
+    previous_status = application.status
     application.status = status
+
+    if previous_status != status:
+        create_notification(
+            db=db,
+            user_id=application.student.user.id,
+            title="Application Status Updated",
+            message=f"Your application status has been updated to {status.replace('_', ' ')}.",
+            notification_type="application",
+            action_url="/student/applications"
+        )
+
     db.commit()
 
     return RedirectResponse(
@@ -748,6 +761,8 @@ def assign_application_mentor(
         MentorAssignment.application_id == application.id
     ).first()
 
+    previous_mentor_id = assignment.mentor_id if assignment else None
+
     if assignment:
         assignment.mentor_id = mentor.id
         assignment.assigned_by = user.id
@@ -758,6 +773,25 @@ def assign_application_mentor(
             assigned_by=user.id
         )
         db.add(assignment)
+
+    if previous_mentor_id != mentor.id:
+        create_notification(
+            db=db,
+            user_id=application.student.user.id,
+            title="Mentor Assigned",
+            message=f"{mentor.user.full_name} has been assigned as your internship mentor.",
+            notification_type="mentor",
+            action_url="/student/milestones"
+        )
+
+        create_notification(
+            db=db,
+            user_id=mentor.user.id,
+            title="New Student Assigned",
+            message=f"You have been assigned to mentor {application.student.user.full_name}.",
+            notification_type="mentor",
+            action_url="/mentor/students"
+        )
 
     db.commit()
 

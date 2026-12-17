@@ -30,7 +30,8 @@
         <a href="/admin/internships">▤ Internship Management</a>
         <a href="/admin/mentors">Mentor Management</a>
         <a href="/dashboard" class="active">↗ User Workspace</a>
-    </nav>
+        <a href="/notifications" class="nav-link">Notifications</a>
+</nav>
 
     {% elif role == "company" %}
     <div class="sidebar-label">COMPANY WORKSPACE</div>
@@ -50,7 +51,11 @@
         <a href="/company/applications" class="nav-link">
             <span class="nav-icon">♙</span> Applications
         </a>
-    </nav>
+        <a href="/chat" class="nav-link">
+            <span class="nav-icon">💬</span> Chat
+        </a>
+        <a href="/notifications" class="nav-link">Notifications</a>
+</nav>
 
     {% elif role == "student" %}
     <div class="sidebar-label">STUDENT WORKSPACE</div>
@@ -65,14 +70,18 @@
             <a href="/student/attendance" class="nav-link">◷ My Attendance</a>
             <a href="/student/reports" class="nav-link">📝 Daily Work Reports</a>
             <a href="/student/weekly-reports" class="nav-link">📊 Weekly Work Reports</a>
+            <a href="/student/evaluations" class="nav-link">★ My Evaluations</a>
             <a href="/student/leave" class="nav-link">🗓️ Leave Management</a>
-    </nav>
+            <a href="/chat" class="nav-link">💬 Chat</a>
+            <a href="/notifications" class="nav-link">Notifications</a>
+</nav>
     {% else %}
     <div class="sidebar-label">USER WORKSPACE</div>
 
     <nav class="sidebar-nav">
         <a href="/dashboard" class="nav-link active">▦ Dashboard</a>
-    </nav>
+        <a href="/notifications" class="nav-link">Notifications</a>
+</nav>
     {% endif %}
 
     <div class="sidebar-bottom">
@@ -87,6 +96,7 @@
         </div>
 
         <form action="/logout" method="POST">
+    {% include "_csrf_field.html" %}
             <button type="submit" class="logout-button">
                 ↪ Sign out
             </button>
@@ -166,6 +176,75 @@
                         <strong>{{ profile.location or "Not added yet" if profile else "Not added yet" }}</strong>
                         <strong>{{ profile.cgpa if profile and profile.cgpa is not none else "Not added yet" }}</strong>
                     </div>
+                                        {% if student_progress %}
+                    <div class="student-progress-section">
+                        <div class="progress-section-heading">
+                            <h3>Student Progress Overview</h3>
+                            <p>Track your internship tasks, milestones, reports, and attendance.</p>
+                        </div>
+
+                        {% if student_progress.has_selected_applications %}
+                        <div class="student-progress-grid">
+                            <div class="student-progress-card">
+                                <span>Task Completion</span>
+                                <strong>{{ student_progress.completed_tasks }} / {{ student_progress.total_tasks }}</strong>
+                                <div class="progress-track">
+                                    <div class="progress-fill" style="width: {{ student_progress.task_completion_percentage }}%;"></div>
+                                </div>
+                                <small>{{ student_progress.task_completion_percentage }}% completed</small>
+                            </div>
+
+                            <div class="student-progress-card">
+                                <span>Milestone Completion</span>
+                                <strong>{{ student_progress.completed_milestones }} / {{ student_progress.total_milestones }}</strong>
+                                <div class="progress-track">
+                                    <div class="progress-fill" style="width: {{ student_progress.milestone_completion_percentage }}%;"></div>
+                                </div>
+                                <small>{{ student_progress.milestone_completion_percentage }}% completed</small>
+                            </div>
+
+                            <div class="student-progress-card">
+                                <span>Attendance Progress</span>
+                                {% if student_progress.attendance_progress_available %}
+                                <strong>{{ student_progress.attendance_fulfilled_hours }} / {{ student_progress.attendance_expected_hours }} hrs</strong>
+                                <div class="progress-track">
+                                    <div class="progress-fill" style="width: {{ student_progress.attendance_completion_percentage }}%;"></div>
+                                </div>
+                                <small>{{ student_progress.attendance_completion_percentage }}% completed · {{ student_progress.late_days }} late days</small>
+                                {% elif student_progress.attendance_not_started %}
+                                <strong>Not started</strong>
+                                <small>Attendance progress will appear after your internship starts.</small>
+                                {% else %}
+                                <strong>Not available</strong>
+                                <small>Attendance progress is not available yet.</small>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <div class="report-progress-grid">
+                            <div class="report-progress-card">
+                                <h4>Daily Work Reports</h4>
+                                <div class="report-progress-stats">
+                                    <span>Submitted <strong>{{ student_progress.daily_reports.submitted }}</strong></span>
+                                    <span>Reviewed <strong>{{ student_progress.daily_reports.reviewed }}</strong></span>
+                                    <span>Needs Revision <strong>{{ student_progress.daily_reports.needs_revision }}</strong></span>
+                                </div>
+                            </div>
+
+                            <div class="report-progress-card">
+                                <h4>Weekly Work Reports</h4>
+                                <div class="report-progress-stats">
+                                    <span>Submitted <strong>{{ student_progress.weekly_reports.submitted }}</strong></span>
+                                    <span>Reviewed <strong>{{ student_progress.weekly_reports.reviewed }}</strong></span>
+                                    <span>Needs Revision <strong>{{ student_progress.weekly_reports.needs_revision }}</strong></span>
+                                </div>
+                            </div>
+                        </div>
+                        {% else %}
+                        <p class="progress-empty-state">Your internship progress will appear here after an internship application is selected.</p>
+                        {% endif %}
+                    </div>
+                    {% endif %}
                 </article>
 
                 {% elif role == "company" %}

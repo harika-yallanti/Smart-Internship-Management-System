@@ -57,6 +57,7 @@
             </div>
 
             <form action="/logout" method="POST">
+    {% include "_csrf_field.html" %}
                 <button type="submit" class="logout-button">↪ Sign out</button>
             </form>
         </div>
@@ -105,6 +106,7 @@
             </div>
 
             <form action="/mentor/evaluations/new" method="POST" class="evaluation-form">
+    {% include "_csrf_field.html" %}
                 <div class="evaluation-form-group">
                     <label for="application_id">Student and Internship <span>*</span></label>
                     <select id="application_id" name="application_id" required>

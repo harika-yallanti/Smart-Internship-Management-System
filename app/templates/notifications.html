@@ -1,0 +1,98 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>InternBridge | Notifications</title>
+    <link rel="stylesheet" href="/static/css/dashboard.css">
+    <link rel="stylesheet" href="/static/css/notifications.css">
+</head>
+<body>
+<div class="dashboard-layout">
+{% include "notifications_sidebar.html" %}
+<main class="main-content">
+<div class="notifications-page">
+
+
+    <div class="notifications-main">
+        <div class="notifications-heading">
+            <div>
+                <p class="notifications-eyebrow">YOUR WORKSPACE</p>
+                <h1>Notifications</h1>
+                <p>Stay updated on your internship activities and important changes.</p>
+            </div>
+        </div>
+
+        <section class="notifications-summary">
+            <div>
+                <span>Unread Notifications</span>
+                <strong>{{ unread_count }}</strong>
+            </div>
+            {% if unread_count > 0 %}
+            <form method="POST" action="/notifications/read-all">
+    {% include "_csrf_field.html" %}
+                <button type="submit" class="notifications-mark-all">
+                    Mark All as Read
+                </button>
+            </form>
+            {% endif %}
+        </section>
+
+        <section class="notifications-list">
+            {% if notifications %}
+                {% for notification in notifications %}
+                <article class="notification-card {% if not notification.is_read %}notification-unread{% endif %}">
+                    <div class="notification-content">
+                        <div class="notification-title-row">
+                            <h2>{{ notification.title }}</h2>
+                            {% if not notification.is_read %}
+                            <span class="notification-unread-label">Unread</span>
+                            {% endif %}
+                        </div>
+
+                        <p>{{ notification.message }}</p>
+
+                        <div class="notification-meta">
+                            <span>{{ notification.notification_type|replace('_', ' ')|title }}</span>
+                            <span>{{ notification.created_at|india_time }}</span>
+                        </div>
+                    </div>
+
+                    <div class="notification-actions">
+                        {% if notification.action_url %}
+                        <form method="POST" action="/notifications/{{ notification.id }}/open">
+    {% include "_csrf_field.html" %}
+                            <button type="submit" class="notification-open">
+                                View Details
+                            </button>
+                        </form>
+                        {% endif %}
+
+                        {% if not notification.is_read %}
+                        <form method="POST" action="/notifications/{{ notification.id }}/read">
+    {% include "_csrf_field.html" %}
+                            <button type="submit" class="notification-mark-read">
+                                Mark as Read
+                            </button>
+                        </form>
+                        {% endif %}
+                    </div>
+                </article>
+                {% endfor %}
+            {% else %}
+            <div class="notifications-empty">
+                <h2>No notifications yet</h2>
+                <p>New updates and reminders will appear here.</p>
+            </div>
+            {% endif %}
+        </section>
+
+        <footer class="notifications-footer">
+            InternBridge - Smart Internship Management System
+        </footer>
+    </div>
+</div>
+</main>
+</div>
+</body>
+</html>

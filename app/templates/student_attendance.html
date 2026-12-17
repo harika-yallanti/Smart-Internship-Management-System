@@ -28,8 +28,11 @@
             <a href="/student/attendance" class="nav-link active">◷ My Attendance</a>
             <a href="/student/reports" class="nav-link">📝 Daily Work Reports</a>
 <a href="/student/weekly-reports" class="nav-link">📊 Weekly Work Reports</a>
+            <a href="/student/evaluations" class="nav-link">★ My Evaluations</a>
             <a href="/student/leave" class="nav-link">🗓️ Leave Management</a>
-        </nav>
+            <a href="/chat" class="nav-link">💬 Chat</a>
+            <a href="/notifications" class="nav-link">Notifications</a>
+</nav>
 
         <div class="sidebar-bottom">
             <div class="admin-profile">
@@ -43,6 +46,7 @@
             </div>
 
             <form action="/logout" method="POST">
+    {% include "_csrf_field.html" %}
                 <button type="submit" class="logout-button">
                     ↪ Sign out
                 </button>
@@ -265,6 +269,7 @@
 
                         {% elif not record %}
                         <form action="/student/attendance/{{ application.id }}/check-in" method="POST">
+    {% include "_csrf_field.html" %}
                             <button type="submit" class="student-primary-button">
                                 Check In
                             </button>
@@ -274,6 +279,7 @@
 
                             {% if record.break_start and not record.break_end %}
                             <form action="/student/attendance/{{ application.id }}/break-end" method="POST">
+    {% include "_csrf_field.html" %}
                                 <button type="submit" class="student-primary-button">
                                     End Break
                                 </button>
@@ -281,6 +287,7 @@
 
                             {% elif not record.break_start %}
                             <form action="/student/attendance/{{ application.id }}/break-start" method="POST">
+    {% include "_csrf_field.html" %}
                                 <button type="submit" class="student-primary-button">
                                     Start Break
                                 </button>
@@ -289,6 +296,7 @@
 
                             {% if not record.break_start or record.break_end %}
                             <form action="/student/attendance/{{ application.id }}/check-out" method="POST">
+    {% include "_csrf_field.html" %}
                                 <button type="submit" class="student-primary-button">
                                     Check Out
                                 </button>

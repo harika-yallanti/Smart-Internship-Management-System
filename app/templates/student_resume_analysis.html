@@ -28,7 +28,10 @@
             <a href="/student/attendance" class="nav-link">◷ My Attendance</a>
             <a href="/student/reports" class="nav-link">📝 Daily Work Reports</a>
 <a href="/student/weekly-reports" class="nav-link">📊 Weekly Work Reports</a>
+            <a href="/student/evaluations" class="nav-link">★ My Evaluations</a>
             <a href="/student/leave" class="nav-link">🗓️ Leave Management</a>
+            <a href="/chat" class="nav-link">💬 Chat</a>
+    <a href="/notifications" class="nav-link">Notifications</a>
 </nav>
 
         <div class="sidebar-bottom">
@@ -43,6 +46,7 @@
             </div>
 
             <form action="/logout" method="POST">
+    {% include "_csrf_field.html" %}
                 <button type="submit" class="logout-button">
                     ↪ Sign out
                 </button>
@@ -280,6 +284,7 @@
 
                 <form action="/student/resumes/{{ resume.id }}/analyze"
                       method="POST">
+    {% include "_csrf_field.html" %}
                     <button type="submit" class="resume-analyze-button">
                         Re-analyze Resume
                     </button>

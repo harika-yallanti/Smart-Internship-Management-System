@@ -1,0 +1,120 @@
+<aside class="sidebar">
+    <div class="brand">
+        <div class="brand-icon">IB</div>
+        <span>InternBridge</span>
+    </div>
+
+    {% if role == "admin" %}
+    <div class="sidebar-label">ADMIN WORKSPACE</div>
+
+    <nav class="sidebar-nav">
+        <a href="/admin" class="nav-link">▦ Dashboard</a>
+        <a href="/admin/users" class="nav-link">♙ User Management</a>
+        <a href="/admin/companies" class="nav-link">▣ Company Management</a>
+        <a href="/admin/internships" class="nav-link">▤ Internship Management</a>
+        <a href="/admin/mentors" class="nav-link">Mentor Management</a>
+        <a href="/dashboard" class="nav-link">↗ User Workspace</a>
+        <a href="/notifications" class="nav-link active">Notifications</a>
+    </nav>
+
+    {% elif role == "company" %}
+    <div class="sidebar-label">COMPANY WORKSPACE</div>
+
+    <nav class="sidebar-nav">
+        <a href="/dashboard" class="nav-link active">
+            <span class="nav-icon">▦</span> Dashboard
+        </a>
+        <a href="/company/internships" class="nav-link">
+            <span class="nav-icon">▤</span> My Internships
+        </a>
+        {% if profile and profile.is_approved %}
+        <a href="/company/internships/new" class="nav-link">
+            <span class="nav-icon">＋</span> Post Internship
+        </a>
+        {% endif %}
+        <a href="/company/applications" class="nav-link">
+            <span class="nav-icon">♙</span> Applications
+        </a>
+        <a href="/chat" class="nav-link">
+            <span class="nav-icon">💬</span> Chat
+        </a>
+        <a href="/notifications" class="nav-link active">Notifications</a>
+</nav>
+
+    {% elif role == "mentor" %}
+<div class="sidebar-label">MENTOR WORKSPACE</div>
+
+    <nav class="sidebar-nav">
+            <a href="/mentor/dashboard" class="nav-link active">
+                <span class="nav-icon">▦</span> Dashboard
+            </a>
+            <a href="/mentor/students" class="nav-link">
+                <span class="nav-icon">♙</span> Assigned Students
+            </a>
+            <a href="/mentor/tasks" class="nav-link">
+                <span class="nav-icon">✓</span> Task Management
+            </a>
+            <a href="/mentor/milestones" class="nav-link">
+                <span class="nav-icon">◆</span> Milestones
+            </a>
+            <a href="/mentor/attendance" class="nav-link">
+                <span class="nav-icon">◷</span> Attendance
+            </a>
+            <a href="/mentor/reports" class="nav-link">📝 Daily Work Reports</a>
+            <a href="/mentor/weekly-reports" class="nav-link">📊 Weekly Work Reports</a>
+            <a href="/mentor/leave-requests" class="nav-link">🗓️ Leave Requests</a>
+            <a href="/mentor/evaluations" class="nav-link"><span class="nav-icon">★</span> Performance Evaluations</a>
+            <a href="/mentor/analytics" class="nav-link">
+                <span class="nav-icon">▤</span> Analytics
+            </a>
+            <a href="/chat" class="nav-link">
+                <span class="nav-icon">💬</span> Chat
+            </a>
+            <a href="/notifications" class="nav-link active">Notifications</a>
+</nav>
+{% elif role == "student" %}
+    <div class="sidebar-label">STUDENT WORKSPACE</div>
+
+    <nav class="sidebar-nav">
+            <a href="/dashboard" class="nav-link active">▦ Dashboard</a>
+            <a href="/student/internships" class="nav-link">▤ Browse Internships</a>
+            <a href="/student/applications" class="nav-link">▣ My Applications</a>
+            <a href="/student/resumes" class="nav-link">📄 My Resumes</a>
+            <a href="/student/tasks" class="nav-link">📋 My Tasks</a>
+            <a href="/student/milestones" class="nav-link">◆ My Milestones</a>
+            <a href="/student/attendance" class="nav-link">◷ My Attendance</a>
+            <a href="/student/reports" class="nav-link">📝 Daily Work Reports</a>
+            <a href="/student/weekly-reports" class="nav-link">📊 Weekly Work Reports</a>
+            <a href="/student/evaluations" class="nav-link">★ My Evaluations</a>
+            <a href="/student/leave" class="nav-link">🗓️ Leave Management</a>
+            <a href="/chat" class="nav-link">💬 Chat</a>
+        <a href="/notifications" class="nav-link active">Notifications</a>
+</nav>
+    {% else %}
+    <div class="sidebar-label">USER WORKSPACE</div>
+
+    <nav class="sidebar-nav">
+        <a href="/dashboard" class="nav-link active">▦ Dashboard</a>
+        <a href="/notifications" class="nav-link active">Notifications</a>
+</nav>
+    {% endif %}
+
+    <div class="sidebar-bottom">
+        <div class="{% if role == 'admin' %}admin-profile{% else %}admin-profile{% endif %}">
+            <div class="avatar">
+                {{ user.full_name[0]|upper }}
+            </div>
+            <div>
+                <strong>{{ user.full_name }}</strong>
+                <span>{{ role|capitalize }}</span>
+            </div>
+        </div>
+
+        <form action="/logout" method="POST">
+    {% include "_csrf_field.html" %}
+            <button type="submit" class="logout-button">
+                ↪ Sign out
+            </button>
+        </form>
+    </div>
+</aside>

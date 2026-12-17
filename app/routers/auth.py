@@ -7,7 +7,7 @@ from app.config import settings
 from app.services.firebase_service import verify_firebase_token
 from fastapi import APIRouter, Depends, Form, Request
 from fastapi.responses import RedirectResponse
-from fastapi.templating import Jinja2Templates
+from app.services.template_service import templates
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -26,7 +26,7 @@ from app.services.auth_service import (
 
 router = APIRouter(tags=["Authentication"])
 
-templates = Jinja2Templates(directory="app/templates")
+
 
 
 @router.get("/register")
@@ -180,6 +180,7 @@ def login_user(
     request.session.clear()
     request.session["user_id"] = user.id
     request.session["user_role"] = user.role
+    request.session["_csrf_token"] = secrets.token_urlsafe(32)
 
     dashboard_url = (
         "/admin" if user.role == "admin"
@@ -313,6 +314,7 @@ async def google_auth(
         request.session.clear()
         request.session["user_id"] = user.id
         request.session["user_role"] = user.role
+        request.session["_csrf_token"] = secrets.token_urlsafe(32)
 
         dashboard_url = (
             "/admin" if user.role == "admin"

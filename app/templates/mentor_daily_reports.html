@@ -37,10 +37,15 @@
             <a href="/mentor/reports" class="nav-link active">📝 Daily Work Reports</a>
             <a href="/mentor/weekly-reports" class="nav-link">📊 Weekly Work Reports</a>
             <a href="/mentor/leave-requests" class="nav-link">🗓️ Leave Requests</a>
+            <a href="/mentor/evaluations" class="nav-link"><span class="nav-icon">★</span> Performance Evaluations</a>
             <a href="/mentor/analytics" class="nav-link">
                 <span class="nav-icon">▤</span> Analytics
             </a>
-        </nav>
+            <a href="/chat" class="nav-link">
+                <span class="nav-icon">💬</span> Chat
+            </a>
+            <a href="/notifications" class="nav-link">Notifications</a>
+</nav>
 
         <div class="sidebar-bottom">
             <div class="admin-profile">
@@ -51,6 +56,7 @@
                 </div>
             </div>
             <form action="/logout" method="POST">
+    {% include "_csrf_field.html" %}
                 <button type="submit" class="logout-button">↪ Sign out</button>
             </form>
         </div>
@@ -68,8 +74,8 @@
         <section class="welcome-banner">
             <div>
                 <span class="eyebrow">INTERN PROGRESS MONITORING</span>
-                <h1>Student Daily Reports</h1>
-                <p>Review daily updates, monitor completed work, and provide feedback to your assigned interns.</p>
+                <h1>Student Daily Reports</h1><br>
+                <p>Review daily updates, monitor completed work, and provide feedback to your assigned interns.</p><br><br>
             </div>
         </section>
 

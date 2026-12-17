@@ -6,10 +6,11 @@ from app.services.time_service import (
     INDIA_TIMEZONE
 )
 from app.services.progress_service import calculate_application_attendance_progress
+from app.services.notification_service import create_notification
 
 from fastapi import APIRouter, Depends, Form, Request
 from fastapi.responses import RedirectResponse, FileResponse
-from fastapi.templating import Jinja2Templates
+from app.services.template_service import templates
 from sqlalchemy.orm import Session, joinedload
 from app.config import settings
 
@@ -35,8 +36,8 @@ router = APIRouter(
     tags=["Mentor"]
 )
 
-templates = Jinja2Templates(directory="app/templates")
-templates.env.filters["india_time"] = format_india_time
+
+
 
 
 def get_mentor_access(request: Request, db: Session):
@@ -642,6 +643,16 @@ def create_mentor_task(
 
     try:
         db.add(task)
+
+        create_notification(
+            db=db,
+            user_id=assignment.application.student.user.id,
+            title="New Task Assigned",
+            message=f"Your mentor assigned a new task: {task.title}.",
+            notification_type="task",
+            action_url="/student/tasks"
+        )
+
         db.commit()
     except Exception:
         db.rollback()
@@ -785,6 +796,16 @@ def complete_mentor_task(
         )
 
     task.status = "completed"
+
+    create_notification(
+        db=db,
+        user_id=task.application.student.user.id,
+        title="Task Reviewed",
+        message=f"Your mentor reviewed and completed the task: {task.title}.",
+        notification_type="task",
+        action_url=f"/student/tasks/{task.id}"
+    )
+
     db.commit()
 
     return RedirectResponse(

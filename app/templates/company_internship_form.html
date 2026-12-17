@@ -31,7 +31,11 @@
             <a href="/company/applications" class="nav-link">
                 <span class="nav-icon">♙</span> Applications
             </a>
-        </nav>
+            <a href="/chat" class="nav-link">
+                <span class="nav-icon">💬</span> Chat
+            </a>
+            <a href="/notifications" class="nav-link">Notifications</a>
+</nav>
 
         <div class="sidebar-bottom">
             <div class="admin-profile">
@@ -43,6 +47,7 @@
             </div>
 
             <form action="/logout" method="POST">
+    {% include "_csrf_field.html" %}
                 <button type="submit" class="logout-button">↪ Sign out</button>
             </form>
         </div>
@@ -70,6 +75,7 @@
 
         <section class="form-section">
             <form method="POST" action="{{ form_action }}" class="internship-form">
+    {% include "_csrf_field.html" %}
 
                 <div class="form-heading">
                     <h2>Internship information</h2>
